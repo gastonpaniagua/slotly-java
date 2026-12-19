@@ -54,8 +54,18 @@ Contrato del trabajo de la v1. Sale de los docs 01 a 04 y de las decisiones del 
 | HU-37 | Enterarme de cada reserva, cancelación o cambio   | profesional         | Debe      | M      | 8     | Hecha     |
 | HU-38 | Pedirle reseña al cliente sin cansarlo            | admin               | Debe      | M      | 8     | Hecha     |
 | HU-39 | Ver si el mensaje al cliente se entregó           | admin               | Debería   | S      | 8     | Hecha     |
+| HU-40 | Hojear los trabajos del local en una revista      | cliente             | Debería   | L      | 10    | Pendiente |
+| HU-41 | Ver cada trabajo con sus fotos y su servicio      | cliente             | Debería   | M      | 10    | Pendiente |
+| HU-42 | Reservar el corte que me gustó                    | cliente             | Debería   | M      | 10    | Pendiente |
+| HU-43 | Ver el estilo elegido en la agenda                | profesional         | Debería   | S      | 10    | Pendiente |
+| HU-44 | Administrar los trabajos                          | admin               | Debería   | L      | 10    | Pendiente |
+| HU-45 | Subir las fotos de los trabajos                   | admin               | Debería   | M      | 10    | Pendiente |
+| HU-46 | Configurar la revista                             | admin               | Debería   | M      | 10    | Pendiente |
+| HU-47 | Que la revista no me frene                        | cliente             | Debería   | S      | 10    | Pendiente |
 
 La Etapa 9 (calidad, observabilidad y cierre) no agrega historias nuevas: cubre HU-03 CA6 y refuerza la cobertura de las anteriores (e2e, carga, logs, deploy).
+
+La Etapa 10 (Lookbook) es la primera de la v1.1: suma HU-40 a HU-47 (pedido del 2026-12-19).
 
 ---
 
@@ -552,6 +562,101 @@ Cubierta el 2026-11-18 con tests y casos manuales (CP-HU39-01 y 02).
 
 ---
 
+## Etapa 10 · Lookbook (v1.1)
+
+Primera funcionalidad después de la v1 (pedido del 2026-12-19); hace realidad PD-10. La revista usa page-flip 2.0.7 (MIT) en modo HTML: portada y contraportada rígidas, hojas interiores flexibles. El admin no puede cambiar la rigidez (D12). Las fotos van en Postgres (D13).
+
+### HU-40 · Hojear los trabajos del local en una revista
+
+Como **cliente** quiero hojear los trabajos del local como una revista para inspirarme antes de reservar.
+Prioridad: Debería · Tamaño: L · Etapa: 10 · Estado: Pendiente
+
+- **CA1.** Dado un local con la revista activa y al menos un trabajo publicado, cuando entro a la home, entonces veo la sección "Nuestros trabajos" entre el encabezado y los servicios, con la revista cerrada mostrando la portada.
+- **CA2.** Dada la revista cerrada, cuando la abro (botón, flecha, clic, arrastre, deslizar el dedo o teclado), entonces la portada gira rígida y las hojas interiores se doblan como papel.
+- **CA3.** Dado que estoy en la última hoja, cuando avanzo, entonces la revista se cierra mostrando la contraportada, que también gira rígida.
+- **CA4.** Dados 1, 2, 3 o más trabajos (pares o impares), cuando hojeo, entonces ningún trabajo gira rígido y la contraportada queda en su lugar (se agregan guardas y una página de relleno cuando hace falta).
+- **CA5.** Dada la revista abierta, cuando miro los controles, entonces veo la página actual y el total, y puedo volver a la portada.
+- **CA6.** Dado un celular, cuando miro la revista, entonces veo una página por vez, y si deslizo el dedo en vertical sobre ella la página sigue bajando hacia los servicios. Dado un escritorio, veo dos páginas con el pliegue central.
+- **CA7.** Dado que abro la pantalla completa, cuando la cierro (botón o Escape), entonces sigo en la misma página.
+- **CA8.** Dado que la revista está apagada o no hay trabajos publicados, cuando entro a la home, entonces la sección no aparece.
+
+### HU-41 · Ver cada trabajo con sus fotos y su servicio
+
+Como **cliente** quiero ver cada trabajo con sus fotos, y el precio y la duración del servicio, para saber qué voy a pedir.
+Prioridad: Debería · Tamaño: M · Etapa: 10 · Estado: Pendiente
+
+- **CA1.** Dado un trabajo, cuando llego a su página, entonces veo su foto principal, el nombre en mayúsculas y, si los tiene, categoría, descripción, fotos extra, profesional y servicio con precio y duración.
+- **CA2.** Dado que el admin cambia el precio o la duración del servicio, cuando vuelvo a abrir la revista, entonces veo los valores nuevos.
+- **CA3.** Dado un trabajo con foto de antes y de después, cuando llego a su página, entonces veo la composición de antes y después; si no, la composición sale de la cantidad de fotos, salvo que el admin elija otra.
+- **CA4.** Dada una foto que no carga, cuando llego a su página, entonces veo un reemplazo con el nombre del trabajo, no un ícono roto.
+- **CA5.** Dado un trabajo oculto o de otro local, cuando hojeo la revista, entonces no aparece nunca.
+
+### HU-42 · Reservar el corte que me gustó
+
+Como **cliente** quiero tocar "Quiero este corte" para reservar ese estilo sin buscar el servicio.
+Prioridad: Debería · Tamaño: M · Etapa: 10 · Estado: Pendiente
+
+- **CA1.** Dado un trabajo con un servicio activo, cuando toco "Quiero este corte", entonces entro a la reserva de siempre con ese servicio elegido y una referencia del estilo (nombre y foto); el botón no pasa la página.
+- **CA2.** Dado un trabajo sin servicio, cuando toco el botón, entonces entro al paso 1 sin nada elegido, con la referencia.
+- **CA3.** Dado que el servicio del trabajo ya no está, cuando toco el botón, entonces entro al paso 1 con el aviso "El servicio de este trabajo ya no está disponible. Elegí otro."
+- **CA4.** Dado que confirmo, cuando abro Mi turno, entonces veo el estilo con la aclaración "La foto es una referencia del resultado buscado".
+- **CA5.** Dado un turno con estilo, cuando lo reprogramo, entonces el turno nuevo conserva el estilo.
+- **CA6.** Dado que el trabajo dejó de estar publicado mientras reservaba, cuando confirmo, entonces el turno se confirma igual, sin estilo.
+
+### HU-43 · Ver el estilo elegido en la agenda
+
+Como **profesional** quiero ver el estilo que eligió el cliente para preparar el corte.
+Prioridad: Debería · Tamaño: S · Etapa: 10 · Estado: Pendiente
+
+- **CA1.** Dado un turno con estilo, cuando lo veo en la agenda, entonces veo el nombre y una miniatura que se abre en grande.
+- **CA2.** Dado que el admin edita o borra el trabajo, cuando veo el turno, entonces sigue mostrando el nombre que tenía; la foto sigue hasta que pasa el turno.
+
+### HU-44 · Administrar los trabajos
+
+Como **admin** quiero cargar y ordenar los trabajos para mostrar lo mejor del local.
+Prioridad: Debería · Tamaño: L · Etapa: 10 · Estado: Pendiente
+
+- **CA1.** Dado el panel, cuando entro a Lookbook, entonces puedo crear, editar, duplicar y borrar trabajos, con nombre, descripción, categoría, profesional y servicio de mi local.
+- **CA2.** Dadas las categorías, cuando las administro, entonces puedo crearlas, renombrarlas y borrarlas (sus trabajos quedan sin categoría). Un botón suma las categorías de ejemplo (Degradés, Barba, Color…); no se cargan solas.
+- **CA3.** Dados mis trabajos, cuando los publico, oculto, destaco o reordeno arrastrando (también con el teclado), entonces la revista respeta ese orden y solo muestra los publicados.
+- **CA4.** Dado un id de profesional, servicio, categoría o trabajo de otro local, cuando lo mando, entonces recibo 404.
+- **CA5.** Dado un profesional sin rol admin o alguien sin sesión, cuando intenta modificar algo, entonces recibe 403 o 401.
+- **CA6.** Dado que llegué al límite de trabajos, cuando creo otro, entonces veo un mensaje claro (`LIMITE_ALCANZADO`). Los límites están en un solo lugar (PD-19).
+
+### HU-45 · Subir las fotos de los trabajos
+
+Como **admin** quiero subir fotos desde la compu o el celular sin preocuparme por el tamaño.
+Prioridad: Debería · Tamaño: M · Etapa: 10 · Estado: Pendiente
+
+- **CA1.** Dado un trabajo, cuando subo fotos, entonces puedo subir hasta 4, ver la vista previa antes de guardar, elegir la principal y marcar antes y después.
+- **CA2.** Dada una foto grande, cuando la subo, entonces el navegador la achica (lado mayor de 1600 px, WebP, alrededor de 100-300 KB), le borra los datos ocultos y veo el progreso.
+- **CA3.** Dado un archivo que no es imagen (aunque se llame .jpg) o que pesa más de 500 KB después de achicarlo, cuando lo subo, entonces se rechaza con un mensaje claro.
+- **CA4.** Dada una foto, cuando ajusto el encuadre, entonces la revista muestra esa parte de la foto.
+- **CA5.** Dado el formulario de fotos, cuando lo abro, entonces veo el aviso "Subí solo fotos que tus clientes te autorizaron a publicar."
+- **CA6.** Dado que borro una foto o un trabajo, cuando se guarda, entonces sus imágenes se borran de la base; las que figuran en un turno que todavía no pasó se borran solas cuando pasa.
+
+### HU-46 · Configurar la revista
+
+Como **admin** quiero darle a la revista la identidad de mi local.
+Prioridad: Debería · Tamaño: M · Etapa: 10 · Estado: Pendiente
+
+- **CA1.** Dada la configuración, cuando la edito, entonces puedo prender o apagar la revista y cambiar nombre (por defecto "THE LOOKBOOK"), título, subtítulo, edición, lema, foto de portada y texto de contraportada.
+- **CA2.** Dados los estilos, cuando elijo uno, entonces puedo usar Urban Dark (por defecto), Minimal Light o Classic Barber y cambiar los colores principal, de fondo y de texto; si no se leen (contraste AA), me avisa.
+- **CA3.** Dados cambios sin publicar, cuando abro la vista previa, entonces veo la revista en formato escritorio y celular antes de que la vean los clientes.
+- **CA4.** Dado cualquier estilo, cuando hojeo, entonces las hojas giran igual (tapas rígidas, interiores flexibles).
+
+### HU-47 · Que la revista no me frene
+
+Como **cliente** quiero que la revista no demore la página ni me impida reservar.
+Prioridad: Debería · Tamaño: S · Etapa: 10 · Estado: Pendiente
+
+- **CA1.** Dada la home, cuando entro, entonces la revista se arma recién al llegar a la pantalla y solo se baja la portada; después, la página visible y la siguiente.
+- **CA2.** Dado que tengo activado "reducir movimiento", cuando hojeo, entonces las hojas pasan sin animación.
+- **CA3.** Dado que la revista falla al armarse, cuando miro la sección, entonces veo los trabajos en una lista simple y el resto de la home anda igual.
+- **CA4.** Dada la revista, cuando la recorro con lector de pantalla o teclado, entonces las fotos tienen texto alternativo y todos los controles se usan.
+
+---
+
 ## Para después (fuera de la v1)
 
 No se implementan. Quedan anotadas para no perderlas.
@@ -567,7 +672,7 @@ No se implementan. Quedan anotadas para no perderlas.
 | PD-07 | Catálogo de productos                                               | Doc 01 §1.2 (extra pago)      |
 | PD-08 | Envío real por WhatsApp (adaptador preparado, apagado)              | Prompt 2026-10-05             |
 | PD-09 | Reseñas de Google en la home (Places API, requiere tarjeta)         | Doc 01 §2.1, doc 02 §3        |
-| PD-10 | Galería de trabajos                                                 | Doc 01 §2.1 (sugerencia)      |
+| PD-10 | Galería de trabajos (hecha en la Etapa 10: Lookbook, HU-40 a HU-47) | Doc 01 §2.1 (sugerencia)      |
 | PD-11 | Liberar el turno si el cliente no toca "Confirmo"                   | Decisión 2026-10-02           |
 | PD-12 | Bloquear o exigir seña a clientes que faltan seguido                | Doc 01 §1.4                   |
 | PD-13 | Verificar el teléfono con código en la primera reserva              | Doc 01 §1.4 y §2.1 paso 5     |
@@ -576,3 +681,5 @@ No se implementan. Quedan anotadas para no perderlas.
 | PD-16 | Ofrecer WhatsApp de reprogramación a los turnos de un día bloqueado | Doc 01 §3.5                   |
 | PD-17 | Recuperar contraseña del panel por mail                             | Hueco detectado en la Etapa 0 |
 | PD-18 | WhatsApp al profesional por cada reserva, cancelación o cambio      | Decisión 2026-10-05           |
+| PD-19 | Límites del Lookbook según el plan del local                        | Pedido 2026-12-19             |
+| PD-20 | Pasar las fotos a Cloudflare R2 si la base queda chica              | Pedido 2026-12-19 (D13)       |

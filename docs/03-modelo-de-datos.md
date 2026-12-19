@@ -138,6 +138,8 @@ erDiagram
 - **Precio y duración copiados:** `turno_servicio` guarda la duración y el precio del momento de la reserva. Cambiar un servicio solo afecta a turnos nuevos.
 - **Token del turno:** se guarda solo el hash (nunca el token en texto plano) y tiene vencimiento. Si se filtra la base, no se filtran los links.
 - **Usuarios del panel (V8, 2026-11-12):** el mail es único por local y se guarda en minúsculas, porque el login es en el subdominio de cada local (la misma persona puede tener cuenta en dos). La contraseña se guarda solo como hash argon2id (un CHECK rechaza cualquier otra cosa). Un usuario `profesional` siempre tiene `profesional_id`, del mismo local (clave foránea compuesta), y cada profesional tiene a lo sumo un usuario. Las sesiones viven en las tablas de Spring Session (`spring_session` y `spring_session_attributes`), creadas por la misma migración.
+- **Estilo copiado en el turno (Etapa 10):** el nombre del estilo se conserva siempre. La foto, si el trabajo se borró, se conserva hasta que pasa el turno; un trabajo diario limpia la referencia y borra la imagen si nadie más la usa. (2026-12-19)
+- **Fotos del Lookbook (Etapa 10):** las de la demo son archivos estáticos del front, con la URL en `trabajo_foto`; las de los locales reales van a la tabla `imagen` (D10, D13). (2026-12-19)
 - **Fechas:** los turnos se guardan en UTC (`timestamptz`, `Instant` en Java) y los horarios de trabajo en hora del local. Todo se muestra en hora del local, con la zona fija del local (`America/Argentina/Buenos_Aires`).
 
 ## Tablas que se agregan en su etapa
@@ -150,7 +152,15 @@ Para no crear tablas que nadie usa todavía, cada una entra con su migración en
 | `codigo_verificacion`             | Código por teléfono para volver a entrar (hasheado, con intentos)  | 6     |
 | `mensaje`                         | Mensajes al cliente con estado de entrega y clave única (no duplicar) | 8     |
 | `notificacion`                    | Avisos al profesional en el panel                                  | 8     |
+| `lookbook`                        | Configuración de la revista: una por local (la clave es `local_id`), apagada por defecto. Nombre, título, subtítulo, edición, lema, URL de portada, estilo, colores principal, de fondo y de texto (opcionales: sin color, los del estilo), texto de contraportada, `creado_en` y `actualizado_en` | 10    |
+| `categoria_trabajo`               | Categorías propias de cada local; nombre único por local sin distinguir mayúsculas | 10    |
+| `trabajo`                         | Trabajos del Lookbook: nombre (1-60), descripción (hasta 280), `categoria_id`, `profesional_id` y `servicio_id` opcionales con clave foránea compuesta con `local_id` (si se borra la categoría, el trabajo queda sin categoría), orden, publicado, destacado, composición y `demo` (contenido ilustrativo) | 10    |
+| `trabajo_foto`                    | Hasta 4 fotos por trabajo: URL, orden, papel (`principal`, `extra`, `antes`, `despues`), encuadre y texto alternativo; una sola principal | 10    |
+
+En la Etapa 10, `turno` suma `trabajo_id` (el trabajo elegido en "Quiero este corte"; queda vacío si el trabajo se borra) y `estilo_nombre` y `estilo_foto_url`, copias del momento de la reserva, igual que el precio en `turno_servicio`. Un CHECK impide foto sin nombre.
 
 ## Datos de demostración
 
 Local `demo` (zona `America/Argentina/Buenos_Aires`): 4 servicios activos y 1 oculto, 2 profesionales (Ana y Bruno), horario de martes a sábado de 10 a 13 y de 16 a 20, intervalo de 15 minutos, anticipación mínima 1 h, tope 30 días. Un segundo local, `otra`, sirve para probar el aislamiento entre locales.
+
+Lookbook (Etapa 10): el local `demo` tiene la revista activa con 8 trabajos marcados como `demo` y el cartel "Contenido ilustrativo". Van en un script repetible aparte, `R__lookbook_demo.sql`, para no cambiar el checksum de `R__datos_demo.sql`.
