@@ -71,16 +71,17 @@ function contar5xx(respuesta) {
   }
 }
 
-// Antes de empezar: las horas libres de Bruno en los próximos días con lugar. La primera queda para misma_hora; el
-// resto, para uso_normal.
+// Antes de empezar: las horas libres de Bruno en los próximos días con lugar. La primera queda para misma_hora; la
+// última, para calentar; el resto, para uso_normal. Estos pedidos van con tipo "preparacion" y no cuentan en los
+// umbrales de tiempo.
 export function setup() {
-  const dias = http.get(`${BASE}/api/publico/disponibilidad/dias?servicios=${BARBA}&profesional=${BRUNO}`, cabeceras('lectura'))
+  const dias = http.get(`${BASE}/api/publico/disponibilidad/dias?servicios=${BARBA}&profesional=${BRUNO}`, cabeceras('preparacion'))
   const conLugar = dias.json('dias').filter((d) => d.hayLugar).slice(0, 5)
   const horarios = []
   for (const dia of conLugar) {
     const horas = http.get(
       `${BASE}/api/publico/disponibilidad/horas?servicios=${BARBA}&profesional=${BRUNO}&fecha=${dia.fecha}`,
-      cabeceras('lectura'))
+      cabeceras('preparacion'))
     for (const hora of horas.json('horas')) {
       horarios.push({ fecha: dia.fecha, hora })
     }
@@ -88,12 +89,38 @@ export function setup() {
   if (horarios.length < 10) {
     throw new Error(`Pocas horas libres para probar (${horarios.length}): levantar la base de nuevo con down -v.`)
   }
+  calentar(horarios.pop())
   return { disputada: horarios[0], libres: horarios.slice(1) }
 }
 
-function apartar(horario) {
+// Una reserva completa antes de medir. La primera vez que la app recién levantada hace cada cosa (apartar, confirmar)
+// tarda hasta 2 segundos: carga clases y arma consultas. Sin esto, esa primera vez cae en misma_hora, las otras 49
+// esperan detrás de ella en el constraint y el p95 de las reservas depende de si la app ya se había usado o no.
+function calentar(horario) {
+  const apartado = apartar(horario, 'preparacion')
+  if (apartado.status !== 201) {
+    throw new Error(`No se pudo calentar la app: apartar dio ${apartado.status}.`)
+  }
+  const confirmado = confirmar(apartado, 'preparacion')
+  if (confirmado.status !== 200) {
+    throw new Error(`No se pudo calentar la app: confirmar dio ${confirmado.status}.`)
+  }
+}
+
+function apartar(horario, tipo = 'reserva') {
   const cuerpo = JSON.stringify({ servicios: [BARBA], profesional: BRUNO, fecha: horario.fecha, hora: horario.hora })
-  return http.post(`${BASE}/api/publico/apartados`, cuerpo, cabeceras('reserva'))
+  return http.post(`${BASE}/api/publico/apartados`, cuerpo, cabeceras(tipo))
+}
+
+function confirmar(apartado, tipo = 'reserva') {
+  return http.post(`${BASE}/api/publico/apartados/${apartado.json('id')}/confirmar`, JSON.stringify({
+    token: apartado.json('token'),
+    nombre: 'Prueba de carga',
+    telefono: `11 4${String(rand(999)).padStart(3, '0')}-${String(rand(9999)).padStart(4, '0')}`,
+    email: null,
+    formaPago: 'efectivo',
+    consentimiento: true,
+  }), cabeceras(tipo))
 }
 
 export function mismaHora(datos) {
@@ -125,14 +152,7 @@ export function usoNormal(datos) {
     return
   }
   sleep(1)
-  const confirmado = http.post(`${BASE}/api/publico/apartados/${apartado.json('id')}/confirmar`, JSON.stringify({
-    token: apartado.json('token'),
-    nombre: 'Prueba de carga',
-    telefono: `11 4${String(rand(999)).padStart(3, '0')}-${String(rand(9999)).padStart(4, '0')}`,
-    email: null,
-    formaPago: 'efectivo',
-    consentimiento: true,
-  }), cabeceras('reserva'))
+  const confirmado = confirmar(apartado)
   contar5xx(confirmado)
   check(confirmado, { 'confirmar: 200': (r) => r.status === 200 })
 }
