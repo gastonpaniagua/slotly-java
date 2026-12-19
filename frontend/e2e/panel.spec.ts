@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test'
 
-import { visitante } from './ayudas.ts'
+import { bloqueosDeCsp, visitante } from './ayudas.ts'
 
 // Los usuarios del panel son los de los datos de demo (README).
 test('login del panel: con la contraseña mal no entra; bien, ve la agenda y la sesión sigue al recargar', async ({ browser }) => {
   const pagina = await visitante(browser)
+  const bloqueos = bloqueosDeCsp(pagina)
 
   await pagina.goto('/ingresar')
   await pagina.getByLabel('Mail').fill('bruno@demo.com')
@@ -21,4 +22,5 @@ test('login del panel: con la contraseña mal no entra; bien, ve la agenda y la 
   // La sesión vive en la cookie (D1): recargar no la pierde.
   await pagina.reload()
   await expect(pagina.getByRole('heading', { name: 'Agenda' })).toBeVisible()
+  expect(bloqueos).toEqual([])
 })

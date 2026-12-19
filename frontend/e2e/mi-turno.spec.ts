@@ -4,7 +4,8 @@ import { celularNuevo, reservar, visitante } from './ayudas.ts'
 
 test('Mi turno: el cliente cancela su turno y queda cancelado', async ({ browser }) => {
   const pagina = await visitante(browser)
-  await reservar(pagina, celularNuevo())
+  // La semana que viene: con la primera hora de hoy, a veces faltan menos de 3 horas y ya no se puede cancelar.
+  await reservar(pagina, celularNuevo(), true)
 
   await pagina.getByRole('button', { name: 'Cancelar turno', exact: true }).click()
   await pagina.getByRole('button', { name: 'Sí, cancelar', exact: true }).click()

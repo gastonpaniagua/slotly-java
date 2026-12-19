@@ -50,6 +50,11 @@ class FrontControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("text/html"))
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-cache"))
+                // Solo lo de esta app, las fuentes de Google y el mapa: ningún script de afuera ni inline.
+                .andExpect(header().string("Content-Security-Policy", containsString("script-src 'self';")))
+                .andExpect(header().string("Content-Security-Policy", containsString("object-src 'none'")))
+                .andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'none'")))
+                .andExpect(header().string("Content-Security-Policy", not(containsString("unsafe-inline"))))
                 // Escapado: un nombre con comillas o < no rompe el HTML.
                 .andExpect(content().string(containsString("<title>Barbería &quot;La Esquina&quot; &amp; Co</title>")))
                 .andExpect(content().string(containsString(

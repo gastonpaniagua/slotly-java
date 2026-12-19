@@ -37,6 +37,23 @@ class FrontController {
     private static final String C = "/{c:[\\w-]+}";
     private static final String D = "/{d:[\\w-]+}";
 
+    // Content-Security-Policy de las páginas: el navegador solo carga lo que sale de esta app, las fuentes de Google y el
+    // mapa de Google Maps. Si alguna vez se colara un script ajeno (XSS), no correría ni podría mandar datos afuera,
+    // por ejemplo los links de turnos que el front guarda en el navegador. Sin 'unsafe-inline': React pone los
+    // estilos por JavaScript (eso la CSP no lo frena) y Vite no deja scripts sueltos en el HTML.
+    static final String POLITICA = String.join("; ",
+            "default-src 'self'",
+            "script-src 'self'",
+            "style-src 'self' https://fonts.googleapis.com",
+            "font-src 'self' https://fonts.gstatic.com",
+            "img-src 'self' data:",
+            "frame-src https://www.google.com",
+            "connect-src 'self'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "frame-ancestors 'none'");
+
     // Entre estas dos marcas de index.html van los metadatos (ver frontend/index.html).
     static final String DESDE = "<!-- metadatos -->";
     static final String HASTA = "<!-- /metadatos -->";
@@ -68,6 +85,7 @@ class FrontController {
                 .contentType(new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8))
                 // Siempre la versión nueva: después de un deploy, index.html apunta a los /assets/ nuevos.
                 .cacheControl(CacheControl.noCache())
+                .header("Content-Security-Policy", POLITICA)
                 .body(html);
     }
 

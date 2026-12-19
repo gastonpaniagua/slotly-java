@@ -30,4 +30,20 @@ class DocumentacionApiTest {
                         containsInAnyOrder("string", "null")))
                 .andExpect(jsonPath("$.components.schemas.LocalPublicoResponse.properties.nombre.type").value("string"));
     }
+
+    @Test
+    @DisplayName("Etapa 9: Swagger dice qué pide el panel (la sesión, y el CSRF si cambia algo); lo público, nada")
+    void documentaLaSeguridad() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.components.securitySchemes.sesion.in").value("cookie"))
+                .andExpect(jsonPath("$.components.securitySchemes.sesion.name").value("SLOTLY_SESION"))
+                .andExpect(jsonPath("$.components.securitySchemes.csrf.name").value("X-XSRF-TOKEN"))
+                .andExpect(jsonPath("$.paths['/api/panel/yo'].get.security[0].sesion").exists())
+                .andExpect(jsonPath("$.paths['/api/panel/yo'].get.security[0].csrf").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/admin/servicios'].post.security[0].sesion").exists())
+                .andExpect(jsonPath("$.paths['/api/admin/servicios'].post.security[0].csrf").exists())
+                .andExpect(jsonPath("$.paths['/api/panel/ingresar'].post.security").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/publico/local'].get.security").doesNotExist());
+    }
 }

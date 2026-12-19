@@ -1,9 +1,13 @@
 import { expect, test } from '@playwright/test'
 
-import { celularNuevo, completarYConfirmar, hastaLasHoras, reservar, visitante } from './ayudas.ts'
+import { bloqueosDeCsp, celularNuevo, completarYConfirmar, hastaLasHoras, reservar, visitante } from './ayudas.ts'
 
 test('reservar un turno de punta a punta, y seguir viéndolo al recargar', async ({ browser }) => {
   const pagina = await visitante(browser)
+  const bloqueos = bloqueosDeCsp(pagina)
+  // La home, con el mapa y las fuentes, se ve sin que la CSP bloquee nada.
+  await pagina.goto('/')
+  await expect(pagina.locator('iframe')).toBeVisible()
 
   const hora = await reservar(pagina, celularNuevo())
 
@@ -11,6 +15,7 @@ test('reservar un turno de punta a punta, y seguir viéndolo al recargar', async
   await pagina.reload()
   await expect(pagina.getByRole('heading', { name: 'Tu turno' })).toBeVisible()
   await expect(pagina.getByText(new RegExp(`, ${hora}$`))).toBeVisible()
+  expect(bloqueos).toEqual([])
 })
 
 test('dos personas eligen la misma hora: la segunda se entera de que se ocupó', async ({ browser }) => {
