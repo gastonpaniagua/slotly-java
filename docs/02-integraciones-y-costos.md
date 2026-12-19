@@ -105,6 +105,7 @@ Notas:
 
 - El plan gratis de Vercel no permite uso comercial y el gratis de Supabase se pausa si no tiene uso, así que no sirven para clientes reales.
 - La opción económica alcanza de sobra para decenas de locales al principio, pero hay que encargarse de backups y actualizaciones. La elección final va en el **Hilo 4 (tecnología)**.
+- Para la demo se eligió Render Free + Neon Free ($0, 2026-11-18). Para un local real siguen valiendo las opciones de arriba.
 
 ---
 

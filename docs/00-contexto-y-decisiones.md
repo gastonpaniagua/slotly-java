@@ -64,20 +64,21 @@ Decisiones chicas que se mantienen:
 
 - Teléfonos normalizados a formato internacional antes de guardarlos (en Java, `libphonenumber` de Google).
 - El horario de atención de la home se calcula juntando los horarios de los profesionales activos (una sola fuente de verdad).
-- Errores de la API con `ProblemDetail` (RFC 9457, `application/problem+json`) más un campo `codigo` propio (`APARTADO_VENCIDO`, `CLIENTE_NO_ENCONTRADO`, `CODIGO_INVALIDO`, `CREDENCIALES_INVALIDAS`, `DEMASIADOS_INTENTOS`, `FUERA_DE_PLAZO`, `HORARIO_OCUPADO`, `IMAGEN_NO_ENCONTRADA`, `LINK_VENCIDO`, `LOCAL_NO_ENCONTRADO`, `MAXIMO_TURNOS`, `NO_AUTENTICADO`, `PROFESIONAL_NO_ENCONTRADO`, `SERVICIO_NO_ENCONTRADO`, `SIN_PERMISO`, `TURNO_NO_ENCONTRADO`, `TURNOS_EN_RANGO`, `TURNOS_FUTUROS`, `VALIDACION`); los errores de validación suman `errores` con el detalle por campo. El front decide qué mostrar por `codigo`, nunca por el texto. **(confirmada 2026-10-10)**
+- Errores de la API con `ProblemDetail` (RFC 9457, `application/problem+json`) más un campo `codigo` propio (`APARTADO_VENCIDO`, `CLIENTE_NO_ENCONTRADO`, `CODIGO_INVALIDO`, `CREDENCIALES_INVALIDAS`, `DEMASIADOS_INTENTOS`, `ERROR_INTERNO`, `FUERA_DE_PLAZO`, `HORARIO_OCUPADO`, `IMAGEN_NO_ENCONTRADA`, `LINK_VENCIDO`, `LOCAL_NO_ENCONTRADO`, `MAXIMO_TURNOS`, `NO_AUTENTICADO`, `PROFESIONAL_NO_ENCONTRADO`, `SERVICIO_NO_ENCONTRADO`, `SIN_PERMISO`, `TURNO_NO_ENCONTRADO`, `TURNOS_EN_RANGO`, `TURNOS_FUTUROS`, `VALIDACION`); los errores de validación suman `errores` con el detalle por campo. El front decide qué mostrar por `codigo`, nunca por el texto. **(confirmada 2026-10-10)**
 - Login del panel en `/ingresar`. La agenda es una sola página, `/agenda`, para el profesional y el admin (el admin además filtra por profesional); `/admin` queda para la configuración del local (Etapa 7). (2026-11-12)
 - El pedido de reseña (HU-38) es del rol admin: el beneficio es del local.
 - La JVM corre siempre en UTC (`-Duser.timezone=UTC` en el `pom.xml`), sin depender de la zona de la máquina (BUG-001). (2026-10-12)
 - Los secretos no tienen valor por defecto en la configuración: si falta uno, la app no arranca. (2026-10-12)
 - Nombres: dominio en castellano (`Turno`, `reservar()`), términos técnicos en inglés (`Controller`, `Repository`, `health`). (2026-10-12)
 - Linter del front: ESLint. Los tests de integración usan la anotación compartida `@IntegrationTest` (un solo contenedor por corrida). (2026-10-12)
+- Demo publicada gratis: Render (imagen Docker con API y front, una sola dirección, sin CORS) + Neon (Postgres). Perfil `demo`: datos de demo, local por defecto y código visible. (2026-11-18)
 
 ## 5. Stack elegido (2026-10-10)
 
 - **Back:** Java 21, Spring Boot 4.x, Maven, Spring Web MVC, Spring Data JPA, Spring Security, Bean Validation, Flyway, springdoc-openapi.
 - **Base:** PostgreSQL 17 con `btree_gist`, en Docker.
 - **Front:** React + Vite + TypeScript, React Router, Tailwind.
-- **Tests:** JUnit 5, AssertJ, MockMvc, Postgres real con Testcontainers, JaCoCo; Vitest + Testing Library; Playwright.
+- **Tests:** JUnit 5, AssertJ, MockMvc, Postgres real con Testcontainers, JaCoCo; Vitest + Testing Library; Playwright; k6.
 - **Repo:** uno solo, con `backend/` y `frontend/`.
 
 ## 6. Experiencia de Gaston (para calibrar)

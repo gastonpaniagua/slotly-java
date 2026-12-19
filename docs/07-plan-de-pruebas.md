@@ -424,20 +424,20 @@ Quedan solo con tests automáticos: los reintentos a 1, 5 y 15 minutos y el paso
 
 | ID | Qué se prueba | Precondiciones | Pasos | Resultado esperado | Resultado real | Estado | Fecha |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CP-HU35-01 | Confirmación con el link (CA1) | L1 | 1. Reservar 2. Esperar hasta 30 s y mirar la terminal de la API 3. Abrir el link | `[SIMULADO] WhatsApp a +5491123456789: Hola, … Tu turno en Barbería Demo quedó reservado para el martes … a las …. Para verlo, cancelarlo o cambiarlo: http://demo.localhost:5173/turno/…#t=…`; el link abre Mi turno | Se cumplió lo esperado. | 2026/11/18 |
-| CP-HU35-02 | El link no queda guardado | Después de CP-HU35-01 | 1. Correr C15 | La confirmación figura `enviado`, con `tiene_link` en `f`; el recordatorio figura `pendiente`, 24 h antes del turno, con `tiene_link` en `t` | Se cumplió lo esperado. | 2026/11/18 |
-| CP-HU36-01 | Recordatorio (CA1) | Después de CP-HU35-02 | 1. Correr S21 2. Esperar hasta 30 s | En la terminal: "Te recordamos tu turno en Barbería Demo el martes … a las …", con el link | Se cumplió lo esperado. | 2026/11/18 |
-| CP-HU36-02 | Reservado con menos de 24 h (CA2) | L1, un horario libre dentro de las próximas 24 h | 1. Reservar ese horario 2. Correr C15 | Está la confirmación y no hay recordatorio | Se cumplió lo esperado. | 2026/11/18 |
-| CP-HU36-03 | Reprogramado (CA3) | L1, reservar | 1. Mi turno → "Reprogramar" a otra hora 2. Correr S21 3. Esperar 30 s 4. Correr C15 | Un solo "Te recordamos…" en la terminal, con la hora nueva; en C15, el recordatorio del turno viejo figura `descartado` | Se cumplió lo esperado. (La primera vez se reprogramó a menos de 24 h y, como corresponde, no hubo recordatorio; se repitió a más de 24 h.) | 2026/11/18 |
-| CP-HU37-01 | Aviso por una reserva (CA1, CA2) | L1, Bruno en incógnito | 1. Reservar 2. En la pestaña de Bruno, ir a Agenda 3. Tocar "Avisos" 4. Volver a Agenda | Antes el botón dice "Avisos 1"; la lista muestra "Nuevo" y "Nuevo turno de …: Barba, el martes … a las …"; después, el botón queda sin número | Se cumplió lo esperado. | 2026/11/18 |
-| CP-HU37-02 | Cancelación del cliente (CA1) | Después de CP-HU37-01 | 1. En Mi turno, cancelar 2. Bruno va a Agenda y abre "Avisos" | "Se canceló el turno de … del martes … a las …" | Se cumplió lo esperado. | 2026/11/18 |
+| CP-HU35-01 | Confirmación con el link (CA1) | L1 | 1. Reservar 2. Esperar hasta 30 s y mirar la terminal de la API 3. Abrir el link | `[SIMULADO] WhatsApp a +5491123456789: Hola, … Tu turno en Barbería Demo quedó reservado para el martes … a las …. Para verlo, cancelarlo o cambiarlo: http://demo.localhost:5173/turno/…#t=…`; el link abre Mi turno | Se cumplió lo esperado. | Paso | 2026/11/18 |
+| CP-HU35-02 | El link no queda guardado | Después de CP-HU35-01 | 1. Correr C15 | La confirmación figura `enviado`, con `tiene_link` en `f`; el recordatorio figura `pendiente`, 24 h antes del turno, con `tiene_link` en `t` | Se cumplió lo esperado. | Paso | 2026/11/18 |
+| CP-HU36-01 | Recordatorio (CA1) | Después de CP-HU35-02 | 1. Correr S21 2. Esperar hasta 30 s | En la terminal: "Te recordamos tu turno en Barbería Demo el martes … a las …", con el link | Se cumplió lo esperado. | Paso | 2026/11/18 |
+| CP-HU36-02 | Reservado con menos de 24 h (CA2) | L1, un horario libre dentro de las próximas 24 h | 1. Reservar ese horario 2. Correr C15 | Está la confirmación y no hay recordatorio | Se cumplió lo esperado. | Paso | 2026/11/18 |
+| CP-HU36-03 | Reprogramado (CA3) | L1, reservar | 1. Mi turno → "Reprogramar" a otra hora 2. Correr S21 3. Esperar 30 s 4. Correr C15 | Un solo "Te recordamos…" en la terminal, con la hora nueva; en C15, el recordatorio del turno viejo figura `descartado` | Se cumplió lo esperado. (La primera vez se reprogramó a menos de 24 h y, como corresponde, no hubo recordatorio; se repitió a más de 24 h.) | Paso | 2026/11/18 |
+| CP-HU37-01 | Aviso por una reserva (CA1, CA2) | L1, Bruno en incógnito | 1. Reservar 2. En la pestaña de Bruno, ir a Agenda 3. Tocar "Avisos" 4. Volver a Agenda | Antes el botón dice "Avisos 1"; la lista muestra "Nuevo" y "Nuevo turno de …: Barba, el martes … a las …"; después, el botón queda sin número | Se cumplió lo esperado. | Paso | 2026/11/18 |
+| CP-HU37-02 | Cancelación del cliente (CA1) | Después de CP-HU37-01 | 1. En Mi turno, cancelar 2. Bruno va a Agenda y abre "Avisos" | "Se canceló el turno de … del martes … a las …" | Se cumplió lo esperado. | Paso | 2026/11/18 |
 | CP-HU37-03 | Cambio hecho por otro y por él mismo (CA3) | Admin y Bruno | 1. Admin → "+ Agregar turno" de Bruno: 11:00, Barba, Pedro 2. Admin → "Mover" ese turno a 12:00 3. Bruno → "Mover" el mismo turno a 12:30 4. Bruno abre "Avisos" | Están "Nuevo turno de Pedro…" y "Se movió el turno de Pedro del … a las 11:00 al … a las 12:00"; no hay aviso por el cambio a 12:30 | Se cumplió lo esperado. (La primera vez los avisos mostraban la hora actual del turno, 12:30, en vez de la de cada momento; se arregló en el cierre con V13 y se repitió.) | Paso | 2026/11/18 |
-| CP-HU37-04 | Solo los suyos (CA4) | Después de CP-HU37-01 | 1. Admin (que es Ana) abre "Avisos" | No aparece ningún aviso de Bruno | Se cumplió lo esperado. | 2026/11/18 |
-| CP-HU38-01 | Pedido de reseña (CA1) | L1, S24 | 1. Reservar 2. Correr S23 3. Esperar hasta 2 minutos | En la terminal: "¡Gracias por venir a Barbería Demo! … reseña: https://g.page/r/barberia-demo/review" | Se cumplió lo esperado. | 2026/11/18 |
-| CP-HU38-02 | Una vez cada 90 días (CA2) | Después de CP-HU38-01 | 1. Reservar de nuevo con el mismo celular 2. Correr S23 3. Esperar 2 minutos 4. Correr S25 | No aparece otro pedido de reseña | Se cumplió lo esperado. | 2026/11/18 |
-| CP-HU39-01 | Estado de los mensajes (CA1) | L1, reservar, esperar 30 s | 1. Agenda del admin, ese martes | El turno dice "Confirmación enviada · Recordatorio pendiente" | Se cumplió lo esperado. | 2026/11/18 |
-| CP-HU39-02 | Un mensaje que no llegó (CA2) | Después de CP-HU39-01 | 1. Correr S22 2. Recargar la agenda | El turno tiene borde rojo y dice "No le llegó un mensaje: llamalo." | Se cumplió lo esperado. | 2026/11/18 |
-| CP-E8-01 | Apartados vencidos | — | 1. Reservar hasta el paso de datos y no confirmar 2. Esperar 6 minutos 3. Correr C16 | Ese apartado figura `vencido` | Se cumplió lo esperado. | 2026/11/18 |
+| CP-HU37-04 | Solo los suyos (CA4) | Después de CP-HU37-01 | 1. Admin (que es Ana) abre "Avisos" | No aparece ningún aviso de Bruno | Se cumplió lo esperado. | Paso | 2026/11/18 |
+| CP-HU38-01 | Pedido de reseña (CA1) | L1, S24 | 1. Reservar 2. Correr S23 3. Esperar hasta 2 minutos | En la terminal: "¡Gracias por venir a Barbería Demo! … reseña: https://g.page/r/barberia-demo/review" | Se cumplió lo esperado. | Paso | 2026/11/18 |
+| CP-HU38-02 | Una vez cada 90 días (CA2) | Después de CP-HU38-01 | 1. Reservar de nuevo con el mismo celular 2. Correr S23 3. Esperar 2 minutos 4. Correr S25 | No aparece otro pedido de reseña | Se cumplió lo esperado. | Paso | 2026/11/18 |
+| CP-HU39-01 | Estado de los mensajes (CA1) | L1, reservar, esperar 30 s | 1. Agenda del admin, ese martes | El turno dice "Confirmación enviada · Recordatorio pendiente" | Se cumplió lo esperado. | Paso | 2026/11/18 |
+| CP-HU39-02 | Un mensaje que no llegó (CA2) | Después de CP-HU39-01 | 1. Correr S22 2. Recargar la agenda | El turno tiene borde rojo y dice "No le llegó un mensaje: llamalo." | Se cumplió lo esperado. | Paso | 2026/11/18 |
+| CP-E8-01 | Apartados vencidos | — | 1. Reservar hasta el paso de datos y no confirmar 2. Esperar 6 minutos 3. Correr C16 | Ese apartado figura `vencido` | Se cumplió lo esperado. | Paso | 2026/11/18 |
 
 ### Comandos de la Etapa 8 (desde `C:\dev\slotly-java`)
 
@@ -483,7 +483,25 @@ docker compose exec db psql -U slotly -d slotly -c "SELECT m.tipo, m.estado, m.e
 docker compose exec db psql -U slotly -d slotly -c "SELECT estado, vence_en AT TIME ZONE 'America/Argentina/Buenos_Aires' AS vence FROM turno WHERE tipo = 'reserva' AND estado IN ('apartado', 'vencido') ORDER BY vence_en DESC LIMIT 3;"
 ```
 
-## Smoke test (versión Etapa 8, ~13 minutos)
+## Etapa 9 · Producción y demo publicada
+
+**Precondiciones comunes:** la demo publicada en https://slotly-java.onrender.com. Si estuvo 15 minutos sin visitas, la primera carga tarda unos 2 minutos. En "Logs" del servicio en Render se ven los mensajes simulados y una línea JSON por pedido.
+
+Quedan solo con tests automáticos: la IP real detrás del proxy, que no se pueda falsear y la cookie `Secure` con https (`DetrasDelProxyTest`); que prod no arranque si falta una variable (`SlotlyPropertiesTest`, y verificado al armar la imagen); que `/api/…` y los archivos no devuelvan la página del front (`FrontControllerTest`); que el código de demo nunca aparezca fuera del perfil demo (`CodigoTest`); el id de pedido que llega del proxy y que el contexto del log quede limpio (`RegistroDePedidosTest`); que la Content-Security-Policy esté en cada página (`FrontControllerTest`) y no bloquee nada de la web (los e2e de reserva y panel); el candado de sesión y CSRF de los endpoints del panel en Swagger (`DocumentacionApiTest`).
+
+| ID | Qué se prueba | Precondiciones | Pasos | Resultado esperado | Resultado real | Estado | Fecha |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CP-HU03-04 | Vista previa del link (CA6) | — | 1. Mandarse a uno mismo por WhatsApp el link de la demo 2. Esperar la vista previa | Muestra "Barbería Demo" y "Cortes clásicos y modernos, barba y color. Reservá tu turno online." | Se cumplió lo esperado. | Paso | 2026/11/25 |
+| CP-E9-01 | La demo abre en el celular | — | 1. Abrir el link en el celular con datos móviles | La home de Barbería Demo, con servicios, horarios y mapa | Se cumplió lo esperado. | Paso | 2026/11/25 |
+| CP-E9-02 | Reserva y mensaje en la demo | — | 1. Reservar "Barba" 2. En Render → Logs, buscar `[SIMULADO] WhatsApp` 3. Abrir el link del mensaje | El mensaje trae `https://slotly-java.onrender.com/turno/…` y el link abre ese turno | Se cumplió lo esperado. | Paso | 2026/11/25 |
+| CP-E9-03 | Mis turnos con el código de la demo | Después de CP-E9-02, en otro navegador | 1. `/entrar` → el celular de la reserva → "Pedir código" 2. Ingresar el código del aviso → "Entrar" | Aparece "Es una demo: tu código es …" y después "Mis turnos" con el turno | Se cumplió lo esperado. | Paso | 2026/11/25 |
+| CP-E9-04 | Panel en la demo | Después de CP-E9-02 | 1. `/ingresar` con `bruno@demo.com` / `demo1234` 2. Ir al día del turno 3. Recargar | La agenda muestra el turno; al recargar sigue la sesión | Se cumplió lo esperado. | Paso | 2026/11/30 |
+| CP-E9-05 | Swagger en la demo | — | 1. Abrir `/swagger-ui.html` 2. `GET /api/publico/local` → "Try it out" → "Execute" | 200 con "Barbería Demo" | Se cumplió lo esperado. | Paso | 2026/11/30 |
+| CP-E9-06 | Logs con id de pedido | Después de CP-E9-02 | 1. En Render → Logs, buscar `POST /api/publico/apartados` | Una línea JSON con `"message":"POST /api/publico/apartados → 201 en … ms"`, `"pedido"` y `"local"` | Se cumplió lo esperado. | Paso | 2026/12/19 |
+| CP-E9-07 | End-to-end en tu máquina | Docker Desktop abierto | 1. Los tres comandos de e2e del README | `5 passed` | Se cumplió lo esperado. (La primera vez falló el test de cancelar: reservaba la primera hora libre, a menos de 3 h, y ya no se podía cancelar. El test dependía de la hora; se arregló en b10f055 y se repitió: 5 passed.) | Paso | 2026/12/19 |
+| CP-E9-08 | Carga en tu máquina | Docker Desktop abierto | 1. Levantar la app de e2e 2. El comando de k6 del README 3. `down -v` | Todos los umbrales con ✓ | Se cumplió lo esperado. (La primera vez el p95 de las reservas dio 2,03 s: la primera reserva de la app recién levantada tardaba 2 s y las otras 49 esperaban detrás. Se agregó una reserva de calentamiento antes de medir en 09c52b1 y se repitió: p95 de 104 ms.) | Paso | 2026/12/19 |
+
+## Smoke test (versión Etapa 9, ~20 minutos)
 
 1. `docker compose up -d`, API y front levantados sin errores en las terminales.
 2. `http://demo.localhost:5173` muestra la home de Barbería Demo con servicios, horarios y mapa.
@@ -497,6 +515,8 @@ docker compose exec db psql -U slotly -d slotly -c "SELECT estado, vence_en AT T
 10. El admin ve el menú con Agenda, Servicios, Profesionales, Clientes, Local y Resumen, y cada sección carga sin errores.
 11. `.\mvnw.cmd test` en `backend/` y `npm test` en `frontend/` terminan en verde.
 12. El último commit tiene el ✅ del CI en GitHub.
+13. `docker compose -f docker-compose.e2e.yml up -d --build --wait` y, en `frontend/`, `npm run e2e` dan `5 passed`; después, `down -v`.
+14. https://slotly-java.onrender.com carga la home de Barbería Demo.
 
 Los casos CP-E0-01 a CP-E0-03 quedan como historial: la página de "API: ok" se reemplazó por la home del local en la Etapa 1.
 

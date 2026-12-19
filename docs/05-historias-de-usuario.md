@@ -17,7 +17,7 @@ Contrato del trabajo de la v1. Sale de los docs 01 a 04 y de las decisiones del 
 | ----- | ------------------------------------------------- | ------------------- | --------- | ------ | ----- | --------- |
 | HU-01 | Ver los servicios del local con precio y duración | cliente             | Debe      | S      | 1     | Hecha     |
 | HU-02 | Ver horarios de atención y ubicación              | cliente             | Debe      | S      | 1     | Hecha     |
-| HU-03 | Tener mi dirección web con mi marca               | admin               | Debe      | M      | 1     | En curso  |
+| HU-03 | Tener mi dirección web con mi marca               | admin               | Debe      | M      | 1     | Hecha     |
 | HU-04 | Que los datos de mi local no se mezclen con otro  | admin               | Debe      | M      | 1     | Hecha     |
 | HU-05 | Elegir uno o varios servicios y ver el total      | cliente             | Debe      | S      | 2     | Hecha     |
 | HU-06 | Elegir profesional o "cualquiera"                 | cliente             | Debe      | S      | 2     | Hecha     |
@@ -93,7 +93,7 @@ Prioridad: Debe · Tamaño: M · Etapa: 1 · Estado: En curso
 - **CA5.** Dado el dominio raíz sin subdominio (`localhost:5173`), cuando lo abro, entonces veo una página simple de Slotly y no la home de un local.
 - **CA6.** Dado el link del local pegado en WhatsApp o Instagram, cuando se genera la vista previa, entonces muestra nombre, descripción e imagen del local. (Etapa 9: en producción, quien sirve `index.html` reemplaza los metadatos según el subdominio antes de mandarlo.)
 
-Pendiente: CA6 se cubre en la Etapa 9. CA1 a CA5 cubiertos el 2026-11-11 (tests + CP-HU03-01 a 03).
+Cubierta. CA1 a CA5 el 2026-11-11 (tests + CP-HU03-01 a 03); CA6 el 2026-11-25 con `FrontControllerTest` y CP-HU03-04 (vista previa real en WhatsApp de la demo publicada).
 
 ### HU-04 · Datos aislados entre locales
 

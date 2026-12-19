@@ -21,7 +21,8 @@ flowchart TB
 | API (slice) | `@WebMvcTest` + MockMvc + Mockito | Cómo responde cada controlador: códigos HTTP, JSON, validación, `ProblemDetail` con `codigo` |
 | API (completa) | `@SpringBootTest` + MockMvc + Postgres real | Endpoints con la base y la seguridad reales: permisos por rol, sesión, 404 entre locales |
 | Componente (front) | Vitest + Testing Library | Pantallas y formularios: selección de servicios, saltar el paso 2, validaciones, estados de carga y error |
-| End-to-end | Playwright | Flujos críticos con todo levantado: reservar un turno, horario ocupado, login del panel, Mi turno |
+| End-to-end | Playwright, contra la imagen de producción (`docker-compose.e2e.yml`), también en el CI | Reservar un turno, horario ocupado, Mi turno, Mis turnos con código, login del panel |
+| Carga | k6 en Docker, a mano | 50 reservas a la misma hora (una sola sale) y tiempos de respuesta con uso normal, con una reserva de calentamiento antes de medir |
 | Manual | `docs/07` | Lo visual, el uso en celular, la usabilidad y las sesiones exploratorias |
 
 ## 2. Qué es un buen test
