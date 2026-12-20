@@ -88,3 +88,8 @@ export function avisoDeContraste(hex: string): string | null {
     ? null
     : 'Con este color, el texto de los botones va a costar leerse. Probá uno más oscuro o más claro.'
 }
+
+// La relación de contraste WCAG entre dos colores (1 a 21). La usa el aviso de colores del Lookbook (HU-46 CA2).
+export function relacionDeContraste(hexA: string, hexB: string): number {
+  return contraste(aRgb(hexA), aRgb(hexB))
+}

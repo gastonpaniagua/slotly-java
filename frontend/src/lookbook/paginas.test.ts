@@ -58,10 +58,15 @@ describe('fotoDePortada', () => {
     const primero = unTrabajo({ fotos: [foto('principal', '/primero')] })
     const destacado = unTrabajo({ destacado: true, fotos: [foto('principal', '/destacado')] })
 
-    expect(fotoDePortada('/elegida', [primero, destacado])).toBe('/elegida')
-    expect(fotoDePortada(null, [primero, destacado])).toBe('/destacado')
-    expect(fotoDePortada(null, [primero])).toBe('/primero')
+    expect(fotoDePortada('/elegida', [primero, destacado])).toMatchObject({ url: '/elegida', encuadreX: 50, encuadreY: 50 })
+    expect(fotoDePortada(null, [primero, destacado])?.url).toBe('/destacado')
+    expect(fotoDePortada(null, [primero])?.url).toBe('/primero')
     expect(fotoDePortada(null, [])).toBeNull()
+  })
+
+  it('HU-45 CA4: la foto de un trabajo va con su encuadre', () => {
+    const conEncuadre = unTrabajo({ fotos: [{ ...foto('principal', '/p'), encuadreX: 15, encuadreY: 20 }] })
+    expect(fotoDePortada(null, [conEncuadre])).toMatchObject({ encuadreX: 15, encuadreY: 20 })
   })
 })
 

@@ -7,6 +7,7 @@ import Home from '../home/Home'
 import PaginaAgenda from '../panel/PaginaAgenda'
 import PaginaIngresar from '../panel/PaginaIngresar'
 import PaginaClientes from '../panel/PaginaClientes'
+import PaginaLookbook from '../panel/lookbook/PaginaLookbook'
 import PaginaLocal from '../panel/PaginaLocal'
 import PaginaProfesionales from '../panel/PaginaProfesionales'
 import PaginaResumen from '../panel/PaginaResumen'
@@ -56,6 +57,7 @@ function SitioDelLocal({ local }: Props) {
           <Route path="admin/servicios" element={<SoloAdmin><PaginaServicios /></SoloAdmin>} />
           <Route path="admin/profesionales" element={<SoloAdmin><PaginaProfesionales /></SoloAdmin>} />
           <Route path="admin/clientes" element={<SoloAdmin><PaginaClientes /></SoloAdmin>} />
+          <Route path="admin/lookbook" element={<SoloAdmin><PaginaLookbook /></SoloAdmin>} />
           <Route path="admin/local" element={<SoloAdmin><PaginaLocal /></SoloAdmin>} />
           <Route path="admin/resumen" element={<SoloAdmin><PaginaResumen /></SoloAdmin>} />
         </Route>

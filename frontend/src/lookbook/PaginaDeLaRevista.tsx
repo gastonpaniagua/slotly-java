@@ -104,7 +104,9 @@ function Portada({ datos, cargar, acciones }: { datos: DatosDeLaRevista; cargar:
   const foto = fotoDePortada(revista.portadaUrl, revista.trabajos)
   return (
     <div className={`rv-portada${foto ? ' rv-portada--con-foto' : ''}`}>
-      {foto && <Foto url={foto} alt="" reemplazo={revista.nombre} cargar={cargar} className="rv-portada__foto" />}
+      {foto && (
+        <Foto url={foto.url} alt="" reemplazo={revista.nombre} encuadre={foto} cargar={cargar} className="rv-portada__foto" />
+      )}
       <div className="rv-portada__velo" />
       <div className="rv-portada__arriba">
         <Marca datos={datos} />

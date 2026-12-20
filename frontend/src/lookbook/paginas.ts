@@ -67,12 +67,13 @@ export function composicionDe(trabajo: TrabajoDelLookbook): Composicion {
 }
 
 // La foto de la portada: la que eligió el local o, si no eligió, la principal del primer destacado (o del primero).
-export function fotoDePortada(portadaUrl: string | null, trabajos: TrabajoDelLookbook[]): string | null {
+// La foto elegida para la portada va centrada; la de un trabajo, con su encuadre (HU-45 CA4).
+export function fotoDePortada(portadaUrl: string | null, trabajos: TrabajoDelLookbook[]): FotoDelTrabajo | null {
   if (portadaUrl) {
-    return portadaUrl
+    return { url: portadaUrl, papel: 'principal', encuadreX: 50, encuadreY: 50, textoAlternativo: null }
   }
   const elegido = trabajos.find((trabajo) => trabajo.destacado) ?? trabajos[0]
-  return elegido ? (fotoConPapel(elegido, 'principal')?.url ?? null) : null
+  return elegido ? (fotoConPapel(elegido, 'principal') ?? null) : null
 }
 
 // El contador de páginas. En dos páginas, page-flip avisa la de la izquierda.

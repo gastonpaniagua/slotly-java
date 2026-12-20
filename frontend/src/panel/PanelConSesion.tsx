@@ -19,6 +19,7 @@ const SECCIONES_ADMIN = [
   { ruta: '/admin/servicios', nombre: 'Servicios' },
   { ruta: '/admin/profesionales', nombre: 'Profesionales' },
   { ruta: '/admin/clientes', nombre: 'Clientes' },
+  { ruta: '/admin/lookbook', nombre: 'Lookbook' },
   { ruta: '/admin/local', nombre: 'Local' },
   { ruta: '/admin/resumen', nombre: 'Resumen' },
 ]

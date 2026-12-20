@@ -1,0 +1,315 @@
+/* Panel del Lookbook (HU-44, HU-45, HU-46) */
+
+.lookbook-admin__pestanias {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+  overflow-x: auto;
+}
+
+.lookbook-admin__pestania {
+  min-height: var(--control-h);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-text-soft);
+  font: inherit;
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lookbook-admin__pestania[aria-selected="true"] {
+  border-bottom-color: var(--accent-edge);
+  color: var(--color-text);
+}
+
+.lookbook-admin button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+  justify-self: start;
+}
+
+.lookbook-admin__confirmar {
+  flex: 1 1 100%;
+}
+
+/* Categorías */
+.formulario.lookbook-admin__nueva {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.lookbook-admin__nueva .campo {
+  flex: 1 1 220px;
+}
+
+.lookbook-admin__renombrar {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.lookbook-admin__renombrar .campo {
+  flex: 1 1 220px;
+}
+
+/* Trabajos */
+.lookbook-admin__trabajo {
+  cursor: grab;
+}
+
+.lookbook-admin__trabajo--arrastrado {
+  opacity: .5;
+}
+
+.lookbook-admin__asa {
+  color: var(--color-text-muted);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.lookbook-admin__miniatura {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  object-fit: cover;
+}
+
+.lookbook-admin__acciones {
+  flex-wrap: wrap;
+}
+
+.lookbook-admin__acciones .btn {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  font-size: var(--fs-small);
+}
+
+.lookbook-admin__acciones .btn[aria-pressed="true"] {
+  border-color: var(--accent-edge);
+  background: var(--accent-tint);
+}
+
+.lookbook-admin__formulario {
+  max-width: 720px;
+}
+
+/* Fotos del trabajo */
+.lookbook-admin__fotos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lookbook-admin__autorizacion {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--accent-edge);
+  background: var(--color-surface-muted);
+  font-size: var(--fs-small);
+}
+
+.lookbook-admin__lista-fotos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lookbook-admin__foto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.lookbook-admin__foto > img {
+  flex: none;
+  width: 96px;
+  height: 128px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.lookbook-admin__foto-datos {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.lookbook-admin__subir {
+  position: relative;
+  align-self: flex-start;
+  overflow: hidden;
+}
+
+/* El input queda encima del botón, invisible: se elige con el teclado igual (es el input el que toma el foco). */
+.lookbook-admin__subir input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.lookbook-admin__subir:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Encuadre (HU-45 CA4) */
+.lookbook-admin__encuadre {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.lookbook-admin__encuadre-foto {
+  position: relative;
+  flex: 0 1 280px;
+  cursor: crosshair;
+  line-height: 0;
+}
+
+.lookbook-admin__encuadre-foto img {
+  width: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.lookbook-admin__punto {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(17, 24, 39, .7);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.lookbook-admin__encuadre-muestra {
+  display: flex;
+  flex: 0 1 160px;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* La proporción de una página de la revista (3:4). */
+.lookbook-admin__encuadre-muestra img {
+  width: 120px;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+/* Revista y estilo. La vista previa va debajo, a todo el ancho: en la compu, la revista necesita unos 1000 px para
+   mostrar dos páginas (con menos, page-flip pasa a una sola). */
+.lookbook-admin__revista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.lookbook-admin__revista > .admin__formulario {
+  width: 100%;
+  max-width: 640px;
+  margin-bottom: 0;
+}
+
+.lookbook-admin__activa {
+  font-weight: var(--fw-medium);
+}
+
+.lookbook-admin__portada {
+  width: 120px;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.lookbook-admin__estilos,
+.lookbook-admin__colores {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.lookbook-admin__estilo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.lookbook-admin__estilo:has(input:checked) {
+  border-color: var(--accent-edge);
+  background: var(--accent-tint);
+}
+
+.lookbook-admin__estilo > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.lookbook-admin__muestra {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 3px solid;
+  border-radius: var(--radius-sm);
+  font-weight: var(--fw-bold);
+}
+
+.lookbook-admin__vista-previa {
+  min-width: 0;
+}
+
+.lookbook-admin__marco {
+  margin: var(--space-3) auto 0;
+  padding: var(--space-4) var(--gutter);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-muted);
+  overflow: hidden;
+}
+
+.lookbook-admin__marco--celular {
+  max-width: 375px;
+}
+
+/* En la home la revista mide según la pantalla (100vw); acá, según el marco. */
+.lookbook-admin__marco .revista {
+  width: 100%;
+  margin: 0;
+}
