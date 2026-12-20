@@ -1,4 +1,4 @@
-﻿import type { DiasConLugar, HorasLibres, LocalPublico, ProfesionalPublico } from './tipos'
+﻿import type { DiasConLugar, HorasLibres, LocalPublico, Lookbook, ProfesionalPublico } from './tipos'
 
 // Lo que puede pasar al pedir la home. Las pantallas eligen qué mostrar según el estado.
 export type ResultadoLocal =
@@ -76,4 +76,10 @@ export function obtenerDias(servicioIds: string[], profesional: string, desde?: 
 export function obtenerHoras(servicioIds: string[], profesional: string, fecha: string): Promise<Resultado<HorasLibres>> {
   const parametros = new URLSearchParams({ servicios: servicioIds.join(','), profesional, fecha })
   return pedir(`/api/publico/disponibilidad/horas?${parametros}`)
+}
+
+// La revista del Lookbook (HU-40). Solo se pide si la home dijo que hay (tieneLookbook). Un 404
+// (LOOKBOOK_NO_DISPONIBLE: la apagaron o despublicaron todo recién) se trata como error: la home no muestra la sección.
+export function obtenerLookbook(): Promise<Resultado<Lookbook>> {
+  return pedir('/api/publico/lookbook')
 }

@@ -13,6 +13,7 @@
     "tipos": "openapi-typescript http://localhost:8080/v3/api-docs --properties-required-by-default -o src/api/esquema.ts"
   },
   "dependencies": {
+    "page-flip": "2.0.7",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router": "^8.5.1"

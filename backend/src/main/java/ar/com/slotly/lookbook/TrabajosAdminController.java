@@ -98,7 +98,7 @@ class TrabajosAdminController {
             String composicion,
             @NotNull Boolean publicado,
             @NotNull Boolean destacado,
-            @NotNull @Valid List<FotoRequest> fotos) {
+            @NotNull List<@Valid FotoRequest> fotos) {
     }
 
     record FotoRequest(

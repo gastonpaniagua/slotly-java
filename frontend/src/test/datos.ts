@@ -1,4 +1,4 @@
-import type { LocalPublico, ServicioPublico, TurnoDeAgenda } from '../api/tipos'
+import type { LocalPublico, Lookbook, ServicioPublico, TrabajoDelLookbook, TurnoDeAgenda } from '../api/tipos'
 
 // Builders para los tests: cada test arma su local y pisa solo lo que le importa (doc 06: sin datos compartidos).
 
@@ -51,6 +51,43 @@ export function unTurno(datos: Partial<TurnoDeAgenda> = {}): TurnoDeAgenda {
     motivo: null,
     yaEmpezo: false,
     mensajes: [],
+    ...datos,
+  }
+}
+
+// Un trabajo publicado del Lookbook, con su foto principal y sin servicio ni profesional.
+export function unTrabajo(datos: Partial<TrabajoDelLookbook> = {}): TrabajoDelLookbook {
+  const id = crypto.randomUUID()
+  return {
+    id,
+    nombre: 'Mid fade',
+    descripcion: null,
+    categoria: null,
+    composicion: 'automatica',
+    destacado: false,
+    demo: false,
+    profesional: null,
+    servicio: null,
+    fotos: [{ url: `/api/publico/imagenes/${id}`, papel: 'principal', encuadreX: 50, encuadreY: 50, textoAlternativo: null }],
+    ...datos,
+  }
+}
+
+// La revista de un local, en el estilo de fábrica y con un trabajo.
+export function unaRevista(datos: Partial<Lookbook> = {}): Lookbook {
+  return {
+    nombre: 'THE LOOKBOOK',
+    titulo: 'Encontrá tu próximo estilo.',
+    subtitulo: null,
+    edicion: null,
+    lema: null,
+    portadaUrl: null,
+    estilo: 'urban_dark',
+    colorPrincipal: null,
+    colorFondo: null,
+    colorTexto: null,
+    textoContraportada: 'Tu próximo estilo empieza acá.',
+    trabajos: [unTrabajo()],
     ...datos,
   }
 }

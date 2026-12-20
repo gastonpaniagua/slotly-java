@@ -1,0 +1,782 @@
+/* La revista del Lookbook (HU-40). Cada estilo define sus variables y los colores del local las pisan (estilos.ts).
+   Dentro de las páginas, las medidas van en cqw (centésimos del ancho de la página): la misma página se ve igual en
+   el celular y en la compu, solo más grande. */
+
+.revista {
+  --rv-suave: color-mix(in srgb, var(--rv-tinta) 70%, transparent);
+  --rv-foto-vacia: color-mix(in srgb, var(--rv-tinta) 12%, var(--rv-papel));
+  /* La revista es más ancha que la columna de la home: en la compu entran dos páginas grandes. */
+  align-self: center;
+  width: min(1040px, calc(100vw - 2 * var(--gutter)));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.revista--urban_dark {
+  --rv-papel: #141416;
+  --rv-tinta: #f4f4f5;
+  --rv-tapa: #0b0b0c;
+  --rv-sobre-tapa: #ffffff;
+  --rv-principal: #f5c542;
+  --rv-sobre-principal: #111111;
+  --rv-fuente-titulo: 'Anton', Impact, 'Arial Narrow', sans-serif;
+  --rv-peso-titulo: 400;
+}
+
+.revista--minimal_light {
+  --rv-papel: #fbfaf7;
+  --rv-tinta: #1c1c1c;
+  --rv-tapa: #ece8e1;
+  --rv-sobre-tapa: #1c1c1c;
+  --rv-principal: #1c1c1c;
+  --rv-sobre-principal: #ffffff;
+  --rv-fuente-titulo: 'Cormorant Garamond', Georgia, serif;
+  --rv-peso-titulo: 600;
+}
+
+.revista--classic_barber {
+  --rv-papel: #f3ead8;
+  --rv-tinta: #2a1d14;
+  --rv-tapa: #1d2a3a;
+  --rv-sobre-tapa: #f3ead8;
+  --rv-principal: #9b2226;
+  --rv-sobre-principal: #ffffff;
+  --rv-fuente-titulo: 'Playfair Display', Georgia, serif;
+  --rv-peso-titulo: 700;
+}
+
+/* ---- Presentación de la sección ---- */
+
+.revista__intro {
+  max-width: var(--content-max);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.revista__titulo {
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--fw-semibold);
+}
+
+.revista__bajada {
+  font-family: var(--rv-fuente-titulo, var(--font-sans));
+  font-weight: var(--rv-peso-titulo, 700);
+  font-size: clamp(26px, 5vw, 40px);
+  line-height: 1.1;
+}
+
+.revista__subtitulo,
+.revista__ayuda {
+  color: var(--color-text-soft);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.revista__ayuda {
+  font-size: var(--fs-small);
+  color: var(--color-text-muted);
+}
+
+/* ---- El libro ---- */
+
+.revista__libro {
+  /* Que entre entera en la pantalla: el alto de dos páginas de 3 × 4 es el ancho / 1,5. */
+  width: min(100%, calc((100svh - 220px) * 1.5));
+  min-width: min(100%, 280px);
+  border-radius: var(--radius-sm);
+}
+
+.revista__libro:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 6px;
+}
+
+.revista__escenario {
+  width: 100%;
+}
+
+/* page-flip 2.0.7 escribe mal esta clase en su CSS (.sft__wrapper): sin esto, el libro no ocupa su lugar. */
+.revista .stf__wrapper {
+  position: relative;
+  width: 100%;
+}
+
+/* Donde React dibuja las páginas antes de que page-flip se las lleve (libro.ts). */
+.revista__fuente {
+  display: none;
+}
+
+.revista__esqueleto {
+  width: min(100%, 900px);
+  aspect-ratio: 3 / 2;
+  border-radius: var(--radius-lg);
+  background: var(--color-skeleton);
+}
+
+@media (max-width: 599px) {
+  .revista__esqueleto {
+    width: min(100%, 420px);
+    aspect-ratio: 3 / 4;
+  }
+}
+
+/* ---- Controles ---- */
+
+.revista__controles {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.revista__flecha {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.revista__flecha:hover:not(:disabled) {
+  border-color: var(--color-border-hover);
+}
+
+.revista__flecha:disabled {
+  opacity: .35;
+  cursor: default;
+}
+
+.revista__contador {
+  min-width: 18ch;
+  text-align: center;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--color-text-soft);
+}
+
+.revista__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-6);
+}
+
+.revista__acciones .link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+
+.revista__acciones .link:disabled {
+  visibility: hidden;
+}
+
+/* ---- Pantalla completa (HU-40 CA7) ---- */
+
+.revista:fullscreen {
+  width: 100%;
+  justify-content: center;
+  padding: var(--space-4);
+  background: #0b0b0c;
+  overflow: auto;
+}
+
+.revista:fullscreen .revista__intro {
+  display: none;
+}
+
+.revista:fullscreen .revista__libro {
+  width: min(100%, calc((100vh - 140px) * 1.5));
+}
+
+.revista:fullscreen .revista__contador,
+.revista:fullscreen .revista__acciones .link {
+  color: #f3f4f6;
+}
+
+/* ---- Lista simple, si page-flip no se pudo armar (HU-47 CA3) ---- */
+
+.revista__lista {
+  display: flex;
+  gap: var(--space-4);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: var(--space-2);
+}
+
+.revista__lista > .rv-pagina {
+  flex: 0 0 min(80%, 360px);
+  aspect-ratio: 3 / 4;
+  scroll-snap-align: center;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+}
+
+/* En la lista no se hojea: sin guardas, relleno ni botones para pasar páginas. */
+.revista__lista > :is(.rv-pagina--guarda, .rv-pagina--relleno),
+.revista__lista .rv-portada .rv-boton,
+.revista__lista .rv-contraportada button {
+  display: none;
+}
+
+/* ================= Las páginas ================= */
+
+.rv-pagina {
+  container-type: size;
+  overflow: hidden;
+  background: var(--rv-papel);
+  color: var(--rv-tinta);
+  font-family: var(--font-sans);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.rv-pagina--portada,
+.rv-pagina--guarda,
+.rv-pagina--contraportada {
+  background: var(--rv-tapa);
+  color: var(--rv-sobre-tapa);
+}
+
+/* El toque tiene que caer en el botón o el link, no en lo de adentro: si no, page-flip da vuelta la hoja. */
+.rv-pagina :is(a, button) * {
+  pointer-events: none;
+}
+
+.rv-pagina :is(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.rv-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 1.3em;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--rv-principal);
+  color: var(--rv-sobre-principal);
+  font: inherit;
+  font-size: clamp(13px, 3.6cqw, 16px);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rv-boton--grande {
+  min-height: 48px;
+  font-size: clamp(14px, 4.2cqw, 18px);
+}
+
+.rv-boton--borde {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.rv-marca {
+  width: 12cqw;
+  height: 12cqw;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+  flex: none;
+}
+
+.rv-marca--inicial {
+  display: grid;
+  place-items: center;
+  background: var(--rv-principal);
+  color: var(--rv-sobre-principal);
+  font-weight: var(--fw-bold);
+  font-size: max(16px, 6cqw);
+}
+
+.rv-folio {
+  position: absolute;
+  bottom: 3cqw;
+  font-size: clamp(10px, 2.8cqw, 13px);
+  color: var(--rv-suave);
+}
+
+.rv-chip {
+  display: inline-block;
+  padding: .2em .7em;
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1px currentColor;
+  font-size: clamp(10px, 2.6cqw, 12px);
+  font-weight: var(--fw-medium);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.rv-chip--demo {
+  background: rgba(0, 0, 0, .65);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+/* ---- Fotos ---- */
+
+.rv-foto {
+  position: relative;
+  overflow: hidden;
+  background: var(--rv-foto-vacia);
+}
+
+.rv-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.rv-foto--vacia {
+  display: grid;
+  place-items: center;
+}
+
+.rv-foto__reemplazo {
+  padding: 1em;
+  text-align: center;
+  font-family: var(--rv-fuente-titulo);
+  font-weight: var(--rv-peso-titulo);
+  font-size: 6cqw;
+  text-transform: uppercase;
+  color: var(--rv-suave);
+}
+
+/* ---- Portada ---- */
+
+.rv-portada {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 7cqw;
+}
+
+.rv-portada--con-foto {
+  color: #ffffff;
+}
+
+.rv-portada__foto {
+  position: absolute;
+  inset: 0;
+}
+
+.rv-portada--con-foto .rv-portada__velo {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .6) 0%, rgba(0, 0, 0, .05) 32%, rgba(0, 0, 0, .1) 50%,
+    rgba(0, 0, 0, .82) 100%);
+}
+
+.rv-portada__arriba,
+.rv-portada__abajo {
+  position: relative;
+  display: flex;
+  gap: 3cqw;
+}
+
+.rv-portada__arriba {
+  align-items: center;
+}
+
+.rv-portada__local {
+  flex: 1;
+  font-weight: var(--fw-semibold);
+  font-size: clamp(13px, 4cqw, 18px);
+  line-height: 1.2;
+}
+
+.rv-portada__edicion {
+  font-size: clamp(10px, 2.8cqw, 13px);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  opacity: .85;
+}
+
+.rv-portada__abajo {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.rv-portada__nombre {
+  font-family: var(--rv-fuente-titulo);
+  font-weight: var(--rv-peso-titulo);
+  font-size: 16cqw;
+  line-height: .92;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.rv-portada__lema {
+  font-size: clamp(13px, 4cqw, 18px);
+  line-height: 1.35;
+  opacity: .9;
+  margin-bottom: 2cqw;
+}
+
+/* ---- Sumario (interior de la tapa) ---- */
+
+.rv-sumario {
+  height: 100%;
+  padding: 9cqw 8cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 2cqw;
+}
+
+.rv-sumario__titulo {
+  font-family: var(--rv-fuente-titulo);
+  font-weight: var(--rv-peso-titulo);
+  font-size: 9cqw;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.rv-sumario__bajada {
+  font-size: clamp(12px, 3.6cqw, 16px);
+  opacity: .8;
+  margin-bottom: 3cqw;
+}
+
+.rv-sumario__lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.rv-sumario__entrada {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 3cqw;
+  padding: 1.6cqw 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: clamp(12px, 3.6cqw, 16px);
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  cursor: pointer;
+}
+
+.rv-sumario__entrada:hover .rv-sumario__nombre {
+  text-decoration: underline;
+}
+
+.rv-sumario__mas {
+  margin-top: auto;
+  font-size: clamp(11px, 3cqw, 14px);
+  opacity: .75;
+}
+
+/* ---- Página de un trabajo ---- */
+
+.rv-trabajo {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* El pliegue: una sombra suave en el borde que da al lomo. */
+.rv-trabajo::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 7%;
+  pointer-events: none;
+}
+
+.rv-trabajo--izquierda::after {
+  right: 0;
+  background: linear-gradient(to left, rgba(0, 0, 0, .18), transparent);
+}
+
+.rv-trabajo--derecha::after {
+  left: 0;
+  background: linear-gradient(to right, rgba(0, 0, 0, .18), transparent);
+}
+
+.rv-trabajo--izquierda .rv-folio {
+  left: 6cqw;
+}
+
+.rv-trabajo--derecha .rv-folio {
+  right: 6cqw;
+}
+
+.rv-trabajo__fotos {
+  flex: none;
+}
+
+.rv-trabajo__fotos .rv-foto {
+  width: 100%;
+  height: 100%;
+}
+
+.rv-trabajo--superior .rv-trabajo__fotos {
+  height: 54%;
+}
+
+.rv-trabajo--detalles .rv-trabajo__fotos {
+  height: 54%;
+  display: grid;
+  /* minmax(0, …): sin esto, la fila crece hasta el alto natural de las fotos y aplasta a la principal. */
+  grid-template-rows: minmax(0, 3fr) minmax(0, 1fr);
+  gap: 1.5cqw;
+}
+
+.rv-trabajo__extras {
+  min-height: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 1.5cqw;
+}
+
+.rv-trabajo--antes_despues .rv-trabajo__fotos {
+  height: 54%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5cqw;
+}
+
+.rv-trabajo--antes_despues figure {
+  position: relative;
+  margin: 0;
+}
+
+.rv-trabajo--antes_despues figcaption {
+  position: absolute;
+  left: 3cqw;
+  bottom: 3cqw;
+  padding: .2em .7em;
+  border-radius: var(--radius-full);
+  background: rgba(0, 0, 0, .65);
+  color: #ffffff;
+  font-size: clamp(10px, 2.8cqw, 13px);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+/* En una página angosta (celular) los textos y el botón no se achican tanto como la foto: la foto deja más lugar. */
+@container (max-width: 420px) {
+  .rv-trabajo--superior .rv-trabajo__fotos,
+  .rv-trabajo--antes_despues .rv-trabajo__fotos {
+    height: 46%;
+  }
+
+  .rv-trabajo--detalles .rv-trabajo__fotos {
+    height: 50%;
+  }
+
+  .rv-trabajo__texto {
+    padding-bottom: 13cqw;
+  }
+}
+
+/* Foto completa: el texto va encima, sobre un degradé. */
+.rv-trabajo--completa .rv-trabajo__fotos {
+  position: absolute;
+  inset: 0;
+}
+
+.rv-trabajo--completa .rv-trabajo__texto {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding-top: 20cqw;
+  color: #ffffff;
+  --rv-suave: rgba(255, 255, 255, .85);
+  background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, .82) 38%);
+}
+
+.rv-trabajo__texto {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 5cqw 7cqw 12cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.8cqw;
+  overflow: hidden;
+}
+
+.rv-trabajo__etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5cqw;
+}
+
+.rv-trabajo__categoria {
+  font-size: clamp(10px, 2.8cqw, 13px);
+  font-weight: var(--fw-semibold);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--rv-principal);
+}
+
+.rv-trabajo--completa .rv-trabajo__categoria {
+  color: inherit;
+}
+
+.rv-trabajo__nombre {
+  font-family: var(--rv-fuente-titulo);
+  font-weight: var(--rv-peso-titulo);
+  font-size: 9cqw;
+  line-height: .98;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.rv-trabajo__texto > * {
+  flex-shrink: 0;
+}
+
+/* Si no entra todo, la descripción es lo que se achica (hasta una línea); el nombre y el botón quedan siempre. */
+.rv-trabajo__texto > .rv-trabajo__descripcion {
+  flex-shrink: 1;
+  min-height: 1.45em;
+}
+
+:is(.rv-trabajo--detalles, .rv-trabajo--antes_despues) .rv-trabajo__descripcion {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.rv-trabajo__nombre--largo {
+  font-size: 6.5cqw;
+}
+
+.rv-trabajo__descripcion {
+  font-size: clamp(12px, 3.4cqw, 15px);
+  line-height: 1.45;
+  color: var(--rv-suave);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+
+.rv-trabajo__datos {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .6cqw;
+  font-size: clamp(11px, 3cqw, 14px);
+  line-height: 1.35;
+}
+
+.rv-trabajo__datos div {
+  display: flex;
+  gap: .5em;
+}
+
+.rv-trabajo__datos dt {
+  color: var(--rv-suave);
+}
+
+.rv-trabajo__datos dd {
+  margin: 0;
+  font-weight: var(--fw-medium);
+}
+
+.rv-trabajo__quiero {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+.rv-trabajo--completa .rv-trabajo__quiero {
+  margin-top: 2cqw;
+}
+
+/* ---- Relleno, guarda final y contraportada ---- */
+
+.rv-relleno,
+.rv-guarda-final,
+.rv-contraportada {
+  position: relative;
+  height: 100%;
+  padding: 10cqw 9cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4cqw;
+  text-align: center;
+}
+
+.rv-relleno .rv-folio {
+  left: 0;
+  right: 0;
+}
+
+.rv-relleno__texto,
+.rv-guarda-final__nombre {
+  font-family: var(--rv-fuente-titulo);
+  font-weight: var(--rv-peso-titulo);
+  font-size: 8cqw;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.rv-guarda-final__local,
+.rv-contraportada__local {
+  font-size: clamp(12px, 3.4cqw, 15px);
+  opacity: .8;
+}
+
+.rv-contraportada__texto {
+  font-family: var(--rv-fuente-titulo);
+  font-weight: var(--rv-peso-titulo);
+  font-size: 10cqw;
+  line-height: 1;
+  text-transform: uppercase;
+  margin-bottom: 2cqw;
+}
+
+.rv-contraportada__redes {
+  list-style: none;
+  padding: 0;
+  margin: 2cqw 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1cqw 4cqw;
+  font-size: clamp(12px, 3.2cqw, 15px);
+}
+
+.rv-contraportada__redes a {
+  color: inherit;
+}
+
+.rv-contraportada__local {
+  position: absolute;
+  bottom: 6cqw;
+}
