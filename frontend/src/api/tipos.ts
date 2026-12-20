@@ -54,3 +54,10 @@ export type ConfiguracionDelLocal = Esquemas['ConfiguracionDelLocal']
 export type ResumenDeLaSemana = Esquemas['Resumen']
 export type BandejaDeAvisos = Esquemas['Bandeja']
 export type Aviso = Esquemas['Notificacion']
+
+// Lookbook (Etapa 10). Como con transferencia, swagger no marca como "puede ser null" el servicio (es otro objeto):
+// se corrige acá. Un trabajo sin servicio, o con el servicio desactivado, lo trae en null (HU-42 CA2 y CA3).
+export type ServicioDelTrabajo = Esquemas['ServicioDelTrabajo']
+export type FotoDelTrabajo = Esquemas['Foto']
+export type TrabajoDelLookbook = Omit<Esquemas['Trabajo'], 'servicio'> & { servicio: ServicioDelTrabajo | null }
+export type Lookbook = Omit<Esquemas['Revista'], 'trabajos'> & { trabajos: TrabajoDelLookbook[] }

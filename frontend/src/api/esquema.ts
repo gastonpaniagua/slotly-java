@@ -535,6 +535,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/publico/lookbook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La revista del local con sus trabajos publicados (HU-40, HU-41); 404 si está apagada o vacía */
+        get: operations["revista"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/publico/local": {
         parameters: {
             query?: never;
@@ -1063,6 +1080,54 @@ export interface components {
             profesionalId: string;
             servicioIds: string[];
         };
+        Foto: {
+            url: string;
+            /** @enum {string} */
+            papel: "principal" | "extra" | "antes" | "despues";
+            /** Format: int32 */
+            encuadreX: number;
+            /** Format: int32 */
+            encuadreY: number;
+            textoAlternativo: string | null;
+        };
+        Revista: {
+            nombre: string;
+            titulo: string;
+            subtitulo: string | null;
+            edicion: string | null;
+            lema: string | null;
+            portadaUrl: string | null;
+            /** @enum {string} */
+            estilo: "urban_dark" | "minimal_light" | "classic_barber";
+            colorPrincipal: string | null;
+            colorFondo: string | null;
+            colorTexto: string | null;
+            textoContraportada: string;
+            trabajos: components["schemas"]["Trabajo"][];
+        };
+        ServicioDelTrabajo: {
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            /** Format: int32 */
+            duracionMin: number;
+            /** Format: int32 */
+            precio: number;
+        };
+        Trabajo: {
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            descripcion: string | null;
+            categoria: string | null;
+            /** @enum {string} */
+            composicion: "automatica" | "completa" | "superior" | "detalles" | "antes_despues";
+            destacado: boolean;
+            demo: boolean;
+            profesional: string | null;
+            servicio: components["schemas"]["ServicioDelTrabajo"];
+            fotos: components["schemas"]["Foto"][];
+        };
         DiaPublicoResponse: {
             /** Format: int32 */
             diaSemana: number;
@@ -1089,6 +1154,7 @@ export interface components {
             longitud: number | null;
             servicios: components["schemas"]["ServicioPublicoResponse"][];
             horarios: components["schemas"]["DiaPublicoResponse"][];
+            tieneLookbook: boolean;
         };
         ServicioPublicoResponse: {
             /** Format: uuid */
@@ -2053,6 +2119,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MisTurnos"];
+                };
+            };
+        };
+    };
+    revista: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Revista"];
                 };
             };
         };

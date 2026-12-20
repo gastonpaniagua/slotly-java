@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 
 import ar.com.slotly.local.Local;
 import ar.com.slotly.local.LocalResolver;
+import ar.com.slotly.lookbook.LookbookPublico;
 import ar.com.slotly.profesional.Horario;
 import ar.com.slotly.profesional.HorarioRepository;
 import ar.com.slotly.profesional.ProfesionalRepository;
@@ -34,15 +35,17 @@ class PublicoController {
     private final HorarioRepository horarioRepository;
     private final ProfesionalRepository profesionalRepository;
     private final ServiciosElegidos serviciosElegidos;
+    private final LookbookPublico lookbookPublico;
 
     PublicoController(LocalResolver localResolver, ServicioRepository servicioRepository,
             HorarioRepository horarioRepository, ProfesionalRepository profesionalRepository,
-            ServiciosElegidos serviciosElegidos) {
+            ServiciosElegidos serviciosElegidos, LookbookPublico lookbookPublico) {
         this.localResolver = localResolver;
         this.servicioRepository = servicioRepository;
         this.horarioRepository = horarioRepository;
         this.profesionalRepository = profesionalRepository;
         this.serviciosElegidos = serviciosElegidos;
+        this.lookbookPublico = lookbookPublico;
     }
 
     @GetMapping("/local")
@@ -51,7 +54,7 @@ class PublicoController {
         Local local = localResolver.resolver(host);
         List<Servicio> servicios = servicioRepository.findByLocalIdAndActivoTrueOrderByOrdenAscNombreAsc(local.getId());
         List<Horario> franjas = horarioRepository.buscarDeProfesionalesActivos(local.getId());
-        return LocalPublicoResponse.desde(local, servicios, franjas);
+        return LocalPublicoResponse.desde(local, servicios, franjas, lookbookPublico.hayRevista(local.getId()));
     }
 
     @GetMapping("/profesionales")

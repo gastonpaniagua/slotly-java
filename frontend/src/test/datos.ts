@@ -29,6 +29,7 @@ export function unLocal(datos: Partial<LocalPublico> = {}): LocalPublico {
     longitud: null,
     servicios: [],
     horarios: [],
+    tieneLookbook: false,
     ...datos,
   }
 }

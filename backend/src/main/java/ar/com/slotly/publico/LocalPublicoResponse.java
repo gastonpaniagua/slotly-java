@@ -25,12 +25,15 @@ public record LocalPublicoResponse(
         @Schema(types = {"number", "null"}) BigDecimal latitud,
         @Schema(types = {"number", "null"}) BigDecimal longitud,
         List<ServicioPublicoResponse> servicios,
-        List<DiaPublicoResponse> horarios
+        List<DiaPublicoResponse> horarios,
+        // Si la home tiene la sección "Nuestros trabajos" (HU-40 CA8): la revista se pide aparte, al llegar a ella.
+        boolean tieneLookbook
 ) {
 
     // Arma la respuesta a partir de la entidad, sus servicios visibles (ya filtrados y ordenados)
     // y las franjas de sus profesionales activos (se juntan en el horario de atención).
-    static LocalPublicoResponse desde(Local local, List<Servicio> servicios, List<Horario> franjas) {
+    static LocalPublicoResponse desde(Local local, List<Servicio> servicios, List<Horario> franjas,
+            boolean tieneLookbook) {
         return new LocalPublicoResponse(
                 local.getNombre(),
                 local.getDescripcion(),
@@ -45,6 +48,7 @@ public record LocalPublicoResponse(
                 local.getLatitud(),
                 local.getLongitud(),
                 servicios.stream().map(ServicioPublicoResponse::desde).toList(),
-                HorarioDeAtencion.calcular(franjas));
+                HorarioDeAtencion.calcular(franjas),
+                tieneLookbook);
     }
 }
