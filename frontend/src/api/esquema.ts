@@ -56,6 +56,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/lookbook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La configuración de la revista y los límites del local; si no existe, la crea apagada (HU-46) */
+        get: operations["revista"];
+        /** Guarda la configuración de la revista: prenderla, textos, portada, estilo y colores (HU-46) */
+        put: operations["guardarRevista"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/lookbook/trabajos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edita un trabajo y sus fotos, también para publicarlo u ocultarlo (HU-44 CA1 y CA3, HU-45) */
+        put: operations["editar_2"];
+        post?: never;
+        /** Borra un trabajo y sus fotos; los turnos que lo eligieron conservan el nombre (HU-44, HU-43 CA2) */
+        delete: operations["borrar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/lookbook/categorias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Renombra una categoría (HU-44 CA2) */
+        put: operations["renombrarCategoria"];
+        post?: never;
+        /** Borra una categoría; sus trabajos quedan sin categoría (HU-44 CA2) */
+        delete: operations["borrarCategoria"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/local": {
         parameters: {
             query?: never;
@@ -416,6 +470,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/lookbook/trabajos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todos los trabajos del local, también los ocultos, en el orden de la revista (HU-44) */
+        get: operations["listar_2"];
+        put?: never;
+        /** Crea un trabajo con sus fotos; queda último en la revista (HU-44 CA1, HU-45) */
+        post: operations["crear_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/lookbook/trabajos/{id}/duplicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duplica un trabajo como base para otro; la copia queda oculta (HU-44 CA1) */
+        post: operations["duplicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/lookbook/trabajos/orden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cambia el orden de los trabajos: el de la lista de ids (HU-44 CA3) */
+        post: operations["ordenar_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/lookbook/categorias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las categorías de trabajos del local (HU-44 CA2) */
+        get: operations["categorias"];
+        put?: never;
+        /** Crea una categoría (HU-44 CA2) */
+        post: operations["crearCategoria"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/lookbook/categorias/ejemplos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suma las categorías de ejemplo que falten (HU-44 CA2) */
+        post: operations["sumarEjemplos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/imagenes": {
         parameters: {
             query?: never;
@@ -543,7 +684,7 @@ export interface paths {
             cookie?: never;
         };
         /** La revista del local con sus trabajos publicados (HU-40, HU-41); 404 si está apagada o vacía */
-        get: operations["revista"];
+        get: operations["revista_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -729,7 +870,7 @@ export interface paths {
             cookie?: never;
         };
         /** Clientes del local con visitas, faltas y última visita; se busca por nombre o teléfono (HU-31 CA1) */
-        get: operations["listar_2"];
+        get: operations["listar_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -766,7 +907,7 @@ export interface paths {
         put?: never;
         post?: never;
         /** Borra un bloqueo (HU-27 CA4) */
-        delete: operations["borrar"];
+        delete: operations["borrar_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -839,6 +980,108 @@ export interface components {
             /** @example 2026-11-17T10:00 */
             inicio: string;
             clienteNombre: string | null;
+        };
+        RevistaRequest: {
+            activo: boolean;
+            nombre: string;
+            titulo: string;
+            subtitulo?: string | null;
+            edicion?: string | null;
+            lema?: string | null;
+            portadaUrl?: string | null;
+            estilo: string;
+            colorPrincipal?: string | null;
+            colorFondo?: string | null;
+            colorTexto?: string | null;
+            textoContraportada: string;
+        };
+        Limites: {
+            /** Format: int32 */
+            maxTrabajos: number;
+            /** Format: int32 */
+            maxFotosPorTrabajo: number;
+            /** Format: int32 */
+            maxCategorias: number;
+            estilos: string[];
+        };
+        RevistaAdmin: {
+            activo: boolean;
+            nombre: string;
+            titulo: string;
+            subtitulo: string | null;
+            edicion: string | null;
+            lema: string | null;
+            portadaUrl: string | null;
+            /** @enum {string} */
+            estilo: "urban_dark" | "minimal_light" | "classic_barber";
+            colorPrincipal: string | null;
+            colorFondo: string | null;
+            colorTexto: string | null;
+            textoContraportada: string;
+            limites: components["schemas"]["Limites"];
+        };
+        FotoRequest: {
+            url: string;
+            papel: string;
+            /** Format: int32 */
+            encuadreX: number;
+            /** Format: int32 */
+            encuadreY: number;
+            textoAlternativo?: string | null;
+        };
+        TrabajoRequest: {
+            nombre: string;
+            descripcion?: string | null;
+            /** Format: uuid */
+            categoriaId?: string | null;
+            /** Format: uuid */
+            profesionalId?: string | null;
+            /** Format: uuid */
+            servicioId?: string | null;
+            composicion: string;
+            publicado: boolean;
+            destacado: boolean;
+            fotos: components["schemas"]["FotoRequest"][];
+        };
+        FotoAdmin: {
+            url: string;
+            /** @enum {string} */
+            papel: "principal" | "extra" | "antes" | "despues";
+            /** Format: int32 */
+            encuadreX: number;
+            /** Format: int32 */
+            encuadreY: number;
+            textoAlternativo: string | null;
+        };
+        TrabajoAdmin: {
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            descripcion: string | null;
+            /** Format: uuid */
+            categoriaId: string | null;
+            /** Format: uuid */
+            profesionalId: string | null;
+            /** Format: uuid */
+            servicioId: string | null;
+            /** @enum {string} */
+            composicion: "automatica" | "completa" | "superior" | "detalles" | "antes_despues";
+            /** Format: int32 */
+            orden: number;
+            publicado: boolean;
+            destacado: boolean;
+            demo: boolean;
+            fotos: components["schemas"]["FotoAdmin"][];
+        };
+        CategoriaRequest: {
+            nombre: string;
+        };
+        CategoriaAdmin: {
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            /** Format: int32 */
+            trabajos: number;
         };
         ConfiguracionDelLocal: {
             nombre: string;
@@ -1383,6 +1626,142 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["HorarioGuardado"];
                 };
+            };
+        };
+    };
+    revista: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevistaAdmin"];
+                };
+            };
+        };
+    };
+    guardarRevista: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevistaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevistaAdmin"];
+                };
+            };
+        };
+    };
+    editar_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrabajoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TrabajoAdmin"];
+                };
+            };
+        };
+    };
+    borrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    renombrarCategoria: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoriaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoriaAdmin"];
+                };
+            };
+        };
+    };
+    borrarCategoria: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1950,6 +2329,160 @@ export interface operations {
             };
         };
     };
+    listar_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TrabajoAdmin"][];
+                };
+            };
+        };
+    };
+    crear_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrabajoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TrabajoAdmin"];
+                };
+            };
+        };
+    };
+    duplicar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TrabajoAdmin"];
+                };
+            };
+        };
+    };
+    ordenar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrdenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TrabajoAdmin"][];
+                };
+            };
+        };
+    };
+    categorias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoriaAdmin"][];
+                };
+            };
+        };
+    };
+    crearCategoria: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoriaRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoriaAdmin"];
+                };
+            };
+        };
+    };
+    sumarEjemplos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoriaAdmin"][];
+                };
+            };
+        };
+    };
     subir: {
         parameters: {
             query?: never;
@@ -2123,7 +2656,7 @@ export interface operations {
             };
         };
     };
-    revista: {
+    revista_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2363,7 +2896,7 @@ export interface operations {
             };
         };
     };
-    listar_2: {
+    listar_3: {
         parameters: {
             query?: {
                 buscar?: string;
@@ -2407,7 +2940,7 @@ export interface operations {
             };
         };
     };
-    borrar: {
+    borrar_1: {
         parameters: {
             query?: never;
             header?: never;

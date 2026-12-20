@@ -61,3 +61,11 @@ export type ServicioDelTrabajo = Esquemas['ServicioDelTrabajo']
 export type FotoDelTrabajo = Esquemas['Foto']
 export type TrabajoDelLookbook = Omit<Esquemas['Trabajo'], 'servicio'> & { servicio: ServicioDelTrabajo | null }
 export type Lookbook = Omit<Esquemas['Revista'], 'trabajos'> & { trabajos: TrabajoDelLookbook[] }
+// Lookbook en el panel (Etapa 10)
+export type RevistaAdmin = Esquemas['RevistaAdmin']
+export type RevistaPedido = Esquemas['RevistaRequest']
+export type LimitesDelLookbook = Esquemas['Limites']
+export type CategoriaAdmin = Esquemas['CategoriaAdmin']
+export type TrabajoAdmin = Esquemas['TrabajoAdmin']
+export type FotoAdmin = Esquemas['FotoAdmin']
+export type TrabajoPedido = Esquemas['TrabajoRequest']
