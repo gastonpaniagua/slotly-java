@@ -202,12 +202,14 @@ function PaginaTrabajo({ pagina, datos, cargar, lado }: {
     <article className={`rv-trabajo rv-trabajo--${composicion} rv-trabajo--${lado}`} aria-label={trabajo.nombre}>
       {fotos}
       <div className="rv-trabajo__texto">
-        <div className="rv-trabajo__etiquetas">
-          {trabajo.categoria && <span className="rv-trabajo__categoria">{trabajo.categoria}</span>}
-          {trabajo.destacado && <span className="rv-chip">Destacado</span>}
-          {/* HU-47: las fotos de la demo son ilustrativas, no trabajos del local. */}
-          {trabajo.demo && <span className="rv-chip rv-chip--demo">Foto ilustrativa</span>}
-        </div>
+        {(trabajo.categoria || trabajo.destacado || trabajo.demo) && (
+          <div className="rv-trabajo__etiquetas">
+            {trabajo.categoria && <span className="rv-trabajo__categoria">{trabajo.categoria}</span>}
+            {trabajo.destacado && <span className="rv-chip">Destacado</span>}
+            {/* HU-47: las fotos de la demo son ilustrativas, no trabajos del local. */}
+            {trabajo.demo && <span className="rv-chip rv-chip--demo">Foto ilustrativa</span>}
+          </div>
+        )}
         {/* Un nombre largo (hasta 60 letras) va más chico, para que el botón entre siempre en la página. */}
         <h3 className={`rv-trabajo__nombre${trabajo.nombre.length > 28 ? ' rv-trabajo__nombre--largo' : ''}`}>
           {trabajo.nombre}
@@ -223,7 +225,7 @@ function PaginaTrabajo({ pagina, datos, cargar, lado }: {
             )}
             {trabajo.servicio && (
               <div>
-                <dt>Servicio</dt>
+                <dt className="solo-lectores">Servicio</dt>
                 <dd>
                   {trabajo.servicio.nombre} · {formatearPrecio(trabajo.servicio.precio)} ·{' '}
                   {formatearDuracion(trabajo.servicio.duracionMin)}

@@ -529,8 +529,11 @@
   right: 6cqw;
 }
 
+/* La foto se queda con todo el alto que el texto no usa: el texto toma lo justo (nombre, dos líneas de descripción,
+   datos y botón) y la foto nunca baja de la mitad de la página. */
 .rv-trabajo__fotos {
-  flex: none;
+  flex: 1 1 0;
+  min-height: 50%;
 }
 
 .rv-trabajo__fotos .rv-foto {
@@ -538,12 +541,7 @@
   height: 100%;
 }
 
-.rv-trabajo--superior .rv-trabajo__fotos {
-  height: 54%;
-}
-
 .rv-trabajo--detalles .rv-trabajo__fotos {
-  height: 54%;
   display: grid;
   /* minmax(0, …): sin esto, la fila crece hasta el alto natural de las fotos y aplasta a la principal. */
   grid-template-rows: minmax(0, 3fr) minmax(0, 1fr);
@@ -559,7 +557,6 @@
 }
 
 .rv-trabajo--antes_despues .rv-trabajo__fotos {
-  height: 54%;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1.5cqw;
@@ -584,20 +581,12 @@
   letter-spacing: .06em;
 }
 
-/* En una página angosta (celular) los textos y el botón no se achican tanto como la foto: la foto deja más lugar. */
+/* En una página angosta (celular) los textos y el botón no se achican tanto como la foto. */
 @container (max-width: 420px) {
-  .rv-trabajo--superior .rv-trabajo__fotos,
-  .rv-trabajo--antes_despues .rv-trabajo__fotos {
-    height: 46%;
+  .rv-trabajo__fotos {
+    min-height: 42%;
   }
 
-  .rv-trabajo--detalles .rv-trabajo__fotos {
-    height: 50%;
-  }
-
-  .rv-trabajo__texto {
-    padding-bottom: 13cqw;
-  }
 }
 
 /* Foto completa: el texto va encima, sobre un degradé. */
@@ -617,12 +606,12 @@
 
 .rv-trabajo__texto {
   position: relative;
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
-  padding: 5cqw 7cqw 12cqw;
+  padding: 4cqw 7cqw 5cqw;
   display: flex;
   flex-direction: column;
-  gap: 1.8cqw;
+  gap: 1.5cqw;
   overflow: hidden;
 }
 
@@ -664,11 +653,6 @@
   min-height: 1.45em;
 }
 
-:is(.rv-trabajo--detalles, .rv-trabajo--antes_despues) .rv-trabajo__descripcion {
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
 .rv-trabajo__nombre--largo {
   font-size: 6.5cqw;
 }
@@ -679,16 +663,23 @@
   color: var(--rv-suave);
   display: -webkit-box;
   -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* La foto completa tiene toda la página: ahí entran unas líneas más. */
+.rv-trabajo--completa .rv-trabajo__descripcion {
   -webkit-line-clamp: 4;
   line-clamp: 4;
-  overflow: hidden;
 }
 
 .rv-trabajo__datos {
   margin: 0;
   display: flex;
-  flex-direction: column;
-  gap: .6cqw;
+  flex-wrap: wrap;
+  column-gap: .5em;
+  row-gap: .6cqw;
   font-size: clamp(11px, 3cqw, 14px);
   line-height: 1.35;
 }
@@ -702,14 +693,25 @@
   color: var(--rv-suave);
 }
 
+/* Profesional y servicio en una línea: "Por Bruno · Corte de pelo · $ 14.000 · 40 min". */
+.rv-trabajo__datos div + div::before {
+  content: '·';
+  color: var(--rv-suave);
+}
+
 .rv-trabajo__datos dd {
   margin: 0;
   font-weight: var(--fw-medium);
 }
 
 .rv-trabajo__quiero {
-  margin-top: auto;
+  margin-top: 1cqw;
   align-self: flex-start;
+}
+
+/* El botón va del lado del lomo y el folio del lado de afuera: así comparten el renglón de abajo. */
+.rv-trabajo--izquierda .rv-trabajo__quiero {
+  align-self: flex-end;
 }
 
 .rv-trabajo--completa .rv-trabajo__quiero {

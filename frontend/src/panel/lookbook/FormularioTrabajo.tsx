@@ -160,7 +160,12 @@ function FormularioTrabajo({ trabajo, datos, alGuardar, alCancelar }: Props) {
         <label className="campo__etiqueta" htmlFor="trabajo-descripcion">Descripción</label>
         <textarea id="trabajo-descripcion" value={formulario.descripcion} maxLength={280}
           onChange={(e) => cambiar('descripcion', e.target.value)} aria-invalid={Boolean(errores.descripcion)} />
-        {errores.descripcion ? error('descripcion') : <p className="campo__ayuda">Opcional. Hasta 280 caracteres.</p>}
+        {errores.descripcion ? error('descripcion') : (
+          <p className="campo__ayuda">
+            Opcional. En la revista se ven las primeras dos líneas (unos 90 caracteres); lo demás queda cortado con
+            «…». {formulario.descripcion.length} de 280.
+          </p>
+        )}
       </div>
 
       <div className="admin__fila">
