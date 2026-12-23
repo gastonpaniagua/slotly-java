@@ -115,7 +115,7 @@ describe('Reserva completa', () => {
 
     // Una reserva nueva arranca con nombre y celular precargados.
     fireEvent.click(screen.getByRole('link', { name: 'Volver al inicio' }))
-    fireEvent.click(screen.getByRole('link', { name: 'Reservar turno' }))
+    fireEvent.click(screen.getAllByRole('link', { name: 'Reservar turno' })[0])
     fireEvent.click(screen.getByRole('checkbox', { name: /Corte/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     await screen.findByRole('button', { name: 'martes 17 de noviembre' })

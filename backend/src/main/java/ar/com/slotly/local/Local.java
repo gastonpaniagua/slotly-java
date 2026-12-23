@@ -27,6 +27,9 @@ public class Local {
     private String descripcion;
     private String logoUrl;
     private String colorAcento;
+    // 'color' o 'foto' (V15). La foto puede estar guardada aunque el local haya vuelto a 'color'.
+    private String fondoPortada;
+    private String fondoFotoUrl;
 
     // Contacto
     private String whatsapp;
@@ -89,6 +92,11 @@ public class Local {
 
     public String getColorAcento() {
         return colorAcento;
+    }
+
+    // La foto de fondo de la portada, solo si el local eligió mostrarla; si no, null (color liso).
+    public String getFotoDePortada() {
+        return "foto".equals(fondoPortada) ? fondoFotoUrl : null;
     }
 
     public String getWhatsapp() {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { avisoDeContraste, variablesDeAcento } from './acento'
+import { avisoDeContraste, relacionDeContraste, variablesDeAcento } from './acento'
 
 // Los valores esperados son los que entregó el diseño junto con accent.js.
 describe('variablesDeAcento', () => {
@@ -26,6 +26,21 @@ describe('variablesDeAcento', () => {
     expect(v['--accent-ink']).toBe('#876e08')
     expect(v['--accent-edge']).toBe('rgba(17, 24, 39, .18)')
   })
+
+  it('fondo de marca: un color oscuro queda igual', () => {
+    expect(variablesDeAcento('#1f2937')).toMatchObject({
+      '--marca-fondo': '#1f2937', '--marca-fondo-suave': '#e0e1e3', '--marca-fondo-realce': '#3e4753',
+    })
+  })
+
+  it.each(['#f1c40f', '#ffffff', '#87ceeb', '#ff0000', '#c0392b', '#2e7d32', '#ffd54f'])(
+    'fondo de marca con %s: se leen el texto blanco, el secundario y el de los botones con borde', (color) => {
+      const v = variablesDeAcento(color)
+
+      expect(relacionDeContraste(v['--marca-fondo'], '#ffffff')).toBeGreaterThanOrEqual(4.5)
+      expect(relacionDeContraste(v['--marca-fondo'], v['--marca-fondo-suave'])).toBeGreaterThanOrEqual(4.5)
+      expect(relacionDeContraste(v['--marca-fondo-realce'], '#ffffff')).toBeGreaterThanOrEqual(4.5)
+    })
 
   it('sin color elegido usa el gris de Slotly', () => {
     const v = variablesDeAcento(null)

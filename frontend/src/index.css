@@ -25,6 +25,15 @@
   --accent-ink: #1f2937;
   --accent-tint: #e9eaeb;
   --accent-edge: #1f2937;
+  /* Fondos oscuros de la home con el color del local (acento.ts lo oscurece si es claro) y lo que va encima. */
+  --marca-fondo: #1f2937;
+  --marca-fondo-suave: #e0e1e3;
+  --marca-fondo-realce: #3e4753;
+  --marca-sobre-fondo: #ffffff;
+  --marca-borde: rgba(255, 255, 255, .6);
+  /* Portada con foto del local: lo que se ve mientras carga y la capa oscura que va encima. */
+  --portada-base: #1f2937;
+  --portada-capa: rgba(17, 24, 39, .42);
   --focus-ring: var(--accent-ink);
 
   /* Tipografía */
@@ -54,6 +63,7 @@
   --space-16: 64px;
   --gutter: 16px;
   --content-max: 720px;
+  --home-max: 1040px;
 
   /* Radios */
   --radius-sm: 8px;    /* chips */
@@ -157,6 +167,28 @@ img {
 .btn-secondary:hover {
   background: var(--color-surface-muted);
   border-color: var(--color-border-hover);
+}
+
+/* Con borde del color del local (oscurecido si es claro, para que se lea sobre blanco). */
+.btn-borde {
+  background: var(--color-surface);
+  color: var(--accent-ink);
+  border: 1.5px solid var(--accent-ink);
+}
+
+.btn-borde:hover {
+  background: var(--accent-tint);
+}
+
+/* Blanco, para ir sobre un fondo de marca. */
+.btn-claro {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-surface);
+}
+
+.btn-claro:hover {
+  background: var(--color-surface-muted);
 }
 
 .btn:disabled,

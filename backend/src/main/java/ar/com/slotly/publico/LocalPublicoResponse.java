@@ -16,6 +16,8 @@ public record LocalPublicoResponse(
         @Schema(types = {"string", "null"}) String descripcion,
         @Schema(types = {"string", "null"}) String logoUrl,
         @Schema(types = {"string", "null"}) String colorAcento,
+        // Null si el local eligió color liso, aunque tenga una foto guardada.
+        @Schema(types = {"string", "null"}) String fondoFotoUrl,
         @Schema(types = {"string", "null"}) String whatsapp,
         @Schema(types = {"string", "null"}) String instagram,
         @Schema(types = {"string", "null"}) String tiktok,
@@ -39,6 +41,7 @@ public record LocalPublicoResponse(
                 local.getDescripcion(),
                 local.getLogoUrl(),
                 local.getColorAcento(),
+                local.getFotoDePortada(),
                 local.getWhatsapp(),
                 local.getInstagram(),
                 local.getTiktok(),

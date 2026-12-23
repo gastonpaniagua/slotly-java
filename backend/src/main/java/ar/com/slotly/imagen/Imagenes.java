@@ -44,7 +44,7 @@ public class Imagenes {
     }
 
     // Borra la imagen si ninguna tabla la usa: ni otra foto de trabajo, ni la portada, ni un turno (el estilo copiado),
-    // ni el logo o la foto de un profesional o servicio. Las URLs que no son de la API (la demo) no se tocan.
+    // ni el logo, el fondo de la portada o la foto de un profesional o servicio. Las URLs que no son de la API (la demo) no se tocan.
     public void borrarSiNoSeUsa(UUID localId, String url) {
         Optional<UUID> id = idDe(url);
         if (id.isEmpty()) {
@@ -54,10 +54,10 @@ public class Imagenes {
                 SELECT EXISTS (SELECT 1 FROM trabajo_foto WHERE local_id = ? AND url = ?)
                     OR EXISTS (SELECT 1 FROM lookbook WHERE local_id = ? AND portada_url = ?)
                     OR EXISTS (SELECT 1 FROM turno WHERE local_id = ? AND estilo_foto_url = ?)
-                    OR EXISTS (SELECT 1 FROM local WHERE id = ? AND logo_url = ?)
+                    OR EXISTS (SELECT 1 FROM local WHERE id = ? AND (logo_url = ? OR fondo_foto_url = ?))
                     OR EXISTS (SELECT 1 FROM profesional WHERE local_id = ? AND foto_url = ?)
                     OR EXISTS (SELECT 1 FROM servicio WHERE local_id = ? AND foto_url = ?)
-                """, Boolean.class, localId, url, localId, url, localId, url, localId, url, localId, url, localId, url);
+                """, Boolean.class, localId, url, localId, url, localId, url, localId, url, url, localId, url, localId, url);
         if (!Boolean.TRUE.equals(seUsa)) {
             almacen.borrar(localId, id.get());
         }

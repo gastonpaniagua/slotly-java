@@ -3,6 +3,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { guardarLocal, subirImagen, verLocal } from '../api/admin'
 import type { ConfiguracionDelLocal } from '../api/tipos'
 import { avisoDeContraste } from '../acento'
+import FondoDePortada, { type FotoNueva } from './FondoDePortada'
 import { useSesion } from './sesion'
 
 // Los campos de texto, tal cual se escriben (los números también: se convierten al guardar).
@@ -29,6 +30,7 @@ function aConfiguracion(textos: Textos): ConfiguracionDelLocal {
 function PaginaLocal() {
   const { sesionPerdida } = useSesion()
   const [textos, setTextos] = useState<Textos | null>(null)
+  const [fotoNueva, setFotoNueva] = useState<FotoNueva | null>(null)
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [aviso, setAviso] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -75,10 +77,34 @@ function PaginaLocal() {
     if (textos === null) {
       return
     }
-    setEnviando(true)
     setAviso(null)
     setErrores({})
-    const resultado = await guardarLocal(aConfiguracion(textos))
+    const conFoto = textos.fondoPortada === 'foto'
+    if (conFoto && !fotoNueva && !textos.fondoFotoUrl) {
+      setErrores({ fondoFotoUrl: 'Subí una foto del local o elegí color liso.' })
+      setAviso('Revisá los datos marcados.')
+      return
+    }
+    setEnviando(true)
+    let aGuardar = textos
+    if (conFoto && fotoNueva) {
+      const subida = await subirImagen(fotoNueva.archivo)
+      if (subida.estado !== 'ok') {
+        setEnviando(false)
+        if (subida.estado === 'sin-sesion') {
+          sesionPerdida()
+          return
+        }
+        setErrores({ fondoFotoUrl: subida.estado === 'validacion' ? subida.mensaje : 'No pudimos subir la foto.' })
+        setAviso('No guardamos los cambios: falló la foto de portada.')
+        return
+      }
+      // Ya subida: si el guardado falla, al reintentar no se sube otra vez.
+      aGuardar = { ...textos, fondoFotoUrl: subida.datos.url }
+      setTextos(aGuardar)
+      setFotoNueva(null)
+    }
+    const resultado = await guardarLocal(aConfiguracion(aGuardar))
     setEnviando(false)
     if (resultado.estado === 'ok') {
       setTextos(aTextos(resultado.datos))
@@ -149,6 +175,26 @@ function PaginaLocal() {
           {errores.colorAcento && <p className="campo__error">{errores.colorAcento}</p>}
           {contraste && <p className="campo__error" role="status">{contraste}</p>}
         </div>
+        <FondoDePortada
+          fondo={textos.fondoPortada}
+          fotoUrl={textos.fondoFotoUrl}
+          fotoNueva={fotoNueva}
+          error={errores.fondoFotoUrl || errores.fondoPortada}
+          marca={textos}
+          cambiarFondo={(fondo) => {
+            cambiar('fondoPortada', fondo)
+            setErrores((e) => ({ ...e, fondoFotoUrl: '' }))
+          }}
+          elegirFoto={(foto) => {
+            setFotoNueva(foto)
+            setErrores((e) => ({ ...e, fondoFotoUrl: '' }))
+          }}
+          quitarFoto={() => {
+            setFotoNueva(null)
+            cambiar('fondoFotoUrl', '')
+          }}
+          avisarError={(mensaje) => setErrores((e) => ({ ...e, fondoFotoUrl: mensaje }))}
+        />
 
         <h2 className="mis-turnos__titulo">Contacto y ubicación</h2>
         {campo('whatsapp', 'WhatsApp', { tipo: 'tel' })}

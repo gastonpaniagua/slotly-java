@@ -1088,6 +1088,8 @@ export interface components {
             descripcion?: string | null;
             logoUrl?: string | null;
             colorAcento?: string | null;
+            fondoPortada: string;
+            fondoFotoUrl?: string | null;
             whatsapp?: string | null;
             instagram?: string | null;
             tiktok?: string | null;
@@ -1387,6 +1389,7 @@ export interface components {
             descripcion: string | null;
             logoUrl: string | null;
             colorAcento: string | null;
+            fondoFotoUrl: string | null;
             whatsapp: string | null;
             instagram: string | null;
             tiktok: string | null;

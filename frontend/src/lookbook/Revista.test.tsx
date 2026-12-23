@@ -17,6 +17,8 @@ const falso = vi.hoisted(() => ({
     ajustes: Record<string, unknown>
     eventos: Record<string, (evento: { data: unknown }) => void>
     pedidos: string[]
+    pliego: number
+    direccion: number
   }>,
   fallarAlCargar: false,
 }))
@@ -25,6 +27,8 @@ vi.mock('page-flip', () => ({
   PageFlip: class {
     eventos: Record<string, (evento: { data: unknown }) => void> = {}
     pedidos: string[] = []
+    pliego = 0
+    direccion = 0
     bloque: HTMLElement
     ajustes: Record<string, unknown>
     constructor(bloque: HTMLElement, ajustes: Record<string, unknown>) {
@@ -52,8 +56,11 @@ vi.mock('page-flip', () => ({
     turnToNextPage() { this.pedidos.push('turnToNextPage') }
     turnToPrevPage() { this.pedidos.push('turnToPrevPage') }
     turnToPage(pagina: number) { this.pedidos.push(`turnToPage ${pagina}`) }
+    update() { this.pedidos.push('update') }
     getOrientation() { return 'landscape' }
-    getRender() { return {} }
+    getRender() { return { getDirection: () => this.direccion } }
+    getSettings() { return this.ajustes }
+    getPageCollection() { return { getCurrentSpreadIndex: () => this.pliego } }
     destroy() { this.bloque.remove() }
   },
 }))
@@ -95,7 +102,6 @@ describe('Revista', () => {
 
     const seccion = screen.getByRole('region', { name: 'Nuestros trabajos' })
     expect(seccion).toHaveTextContent('Encontrá tu próximo estilo.')
-    expect(seccion).toHaveTextContent('Pasá las páginas y descubrí tu estilo.')
     const portada = libro.bloque.querySelector('.rv-pagina--portada') as HTMLElement
     expect(portada).toHaveTextContent('Barbería Demo')
     expect(portada).toHaveTextContent('THE LOOKBOOK')
@@ -193,6 +199,92 @@ describe('Revista', () => {
     expect(screen.getByRole('button', { name: 'Página siguiente' })).toBeDisabled()
   })
 
+  it('"En esta edición" muestra hasta tres cortes y cada uno abre la revista en su página', async () => {
+    dibujar(unaRevista({ trabajos: ['Uno', 'Dos', 'Tres'].map((nombre) => unTrabajo({ nombre })) }))
+    const libro = await libroArmado()
+
+    expect(screen.getAllByRole('button', { name: /^Ver .* en la revista$/ })).toHaveLength(3)
+    expect(screen.queryByRole('button', { name: /^Ver los/ })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver Tres en la revista' }))
+    expect(libro.pedidos).toEqual(['flip 4'])
+    pasarA(libro, 4)
+    expect(screen.getByRole('button', { name: 'Ver Tres en la revista' })).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('button', { name: 'Ver Uno en la revista' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('marca solo la foto que se tocó; al pasar las páginas, todos los cortes a la vista', async () => {
+    dibujar(unaRevista({ trabajos: ['Uno', 'Dos', 'Tres'].map((nombre) => unTrabajo({ nombre })) }))
+    const libro = await libroArmado()
+    act(() => libro.eventos.init({ data: null }))
+    const marcados = () => screen.getAllByRole('button', { name: /^Ver .* en la revista$/ })
+      .filter((b) => b.hasAttribute('aria-current')).map((b) => b.textContent)
+    expect(marcados()).toEqual([])
+
+    // Dos y Tres están en la misma doble página (3 y 4).
+    fireEvent.click(screen.getByRole('button', { name: 'Ver Tres en la revista' }))
+    expect(marcados()).toEqual(['Tres'])
+    pasarA(libro, 3)
+    expect(marcados()).toEqual(['Tres'])
+
+    pasarA(libro, 1)
+    expect(marcados()).toEqual(['Uno'])
+    pasarA(libro, 3)
+    expect(marcados()).toEqual(['Dos', 'Tres'])
+    pasarA(libro, 7)
+    expect(marcados()).toEqual([])
+  })
+
+  it('la tapa y la contraportada van centradas, y se corren apenas empieza a girar la hoja', async () => {
+    dibujar(unaRevista({ trabajos: [unTrabajo(), unTrabajo()] }))
+    const libro = await libroArmado()
+    const postura = () => document.querySelector('.revista__libro')?.getAttribute('data-postura')
+    const estado = (data: string) => act(async () => libro.eventos.changeState({ data }))
+    expect(postura()).toBe('portada')
+
+    await estado('fold_corner')
+    expect(postura()).toBe('portada')
+    await estado('user_fold')
+    expect(postura()).toBe('abierta')
+    // Soltó la hoja sin darla vuelta.
+    await estado('read')
+    expect(postura()).toBe('portada')
+
+    pasarA(libro, 3)
+    libro.pliego = 2
+    await estado('flipping')
+    expect(postura()).toBe('contraportada')
+    await estado('read')
+    pasarA(libro, 1)
+    libro.pliego = 1
+    libro.direccion = 1
+    await estado('flipping')
+    expect(postura()).toBe('portada')
+  })
+
+  it('al tocar una foto con la revista fuera de la pantalla, primero la trae y después gira la hoja', async () => {
+    dibujar(unaRevista({ trabajos: [unTrabajo({ nombre: 'Uno' })] }))
+    const libro = await libroArmado()
+    const marco = document.querySelector('.revista__libro') as HTMLElement
+    marco.scrollIntoView = vi.fn()
+    vi.spyOn(marco, 'getBoundingClientRect').mockReturnValue({ top: 5000, bottom: 5600 } as DOMRect)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver Uno en la revista' }))
+    expect(marco.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' })
+    expect(libro.pedidos).toEqual([])
+    fireEvent(document, new Event('scrollend'))
+    expect(libro.pedidos).toEqual(['flip 2'])
+  })
+
+  it('con más de tres cortes, "Ver los N cortes" lleva el número real y abre el sumario', async () => {
+    dibujar(unaRevista({ trabajos: [1, 2, 3, 4, 5].map((n) => unTrabajo({ nombre: `Corte ${n}` })) }))
+    const libro = await libroArmado()
+
+    expect(screen.getAllByRole('button', { name: /^Ver .* en la revista$/ })).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Ver los 5 cortes' }))
+    expect(libro.pedidos).toEqual(['flip 1'])
+  })
+
   it('HU-47 CA1: al principio solo se pide la foto de la portada; al hojear, la página visible y las siguientes', async () => {
     const trabajos = [1, 2, 3, 4, 5, 6].map((n) => unTrabajo({
       nombre: `Trabajo ${n}`,
@@ -206,6 +298,20 @@ describe('Revista', () => {
 
     pasarA(libro, 1)
     expect(urlsDeFotos()).toEqual(['/foto-1', '/foto-1', '/foto-2', '/foto-3'])
+  })
+
+  it('HU-40 CA7: al entrar o salir de pantalla completa vuelve a medir el libro', async () => {
+    let cambioDeAncho = () => {}
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(manejador: () => void) { cambioDeAncho = manejador }
+      observe() {}
+      disconnect() {}
+    })
+    dibujar(unaRevista())
+    const libro = await libroArmado()
+
+    cambioDeAncho()
+    expect(libro.pedidos).toEqual(['update'])
   })
 
   it('HU-41 CA4: si una foto no carga, queda el nombre del trabajo en su lugar', async () => {
@@ -229,6 +335,24 @@ describe('Revista', () => {
     fireEvent.click(within(contraportada(libro)).getByRole('button', { name: 'Volver a la portada' }))
     expect(libro.ajustes).toMatchObject({ flippingTime: 1, drawShadow: false, showPageCorners: false })
     expect(libro.pedidos).toEqual(['turnToNextPage', 'turnToPage 0'])
+  })
+
+  it('HU-47 CA2: respeta "reducir movimiento" aunque se prenda con la página abierta', async () => {
+    let reducir = false
+    let avisar = () => {}
+    vi.stubGlobal('matchMedia', () => ({
+      get matches() { return reducir },
+      addEventListener: (_: string, manejador: () => void) => { avisar = manejador },
+      removeEventListener: () => {},
+    }))
+    dibujar(unaRevista())
+    const libro = await libroArmado()
+
+    reducir = true
+    avisar()
+    fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }))
+    expect(libro.ajustes).toMatchObject({ flippingTime: 1, drawShadow: false })
+    expect(libro.pedidos).toEqual(['turnToNextPage'])
   })
 
   it('HU-47 CA3: si page-flip no se puede armar, los trabajos quedan en una lista y no hay controles', async () => {
@@ -310,7 +434,7 @@ describe('montarLibro', () => {
     fuente.innerHTML = '<div class="rv-pagina" data-density="hard">1</div><div class="rv-pagina">2</div>'
     const paginas = Array.from(fuente.children)
 
-    const libro = montarLibro(contenedor, fuente, { sinAnimacion: false, alPasar: () => {}, alCambiarOrientacion: () => {} })
+    const libro = montarLibro(contenedor, fuente, { sinAnimacion: false, alPasar: () => {}, alGirar: () => {}, alCambiarOrientacion: () => {} })
     expect(fuente.children).toHaveLength(0)
     libro.destruir()
 

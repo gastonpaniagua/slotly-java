@@ -75,7 +75,7 @@ describe('Paso 1: servicios', () => {
   it('desde la home, "Reservar turno" abre el paso 1', () => {
     abrirReserva('/')
 
-    fireEvent.click(screen.getByRole('link', { name: 'Reservar turno' }))
+    fireEvent.click(screen.getAllByRole('link', { name: 'Reservar turno' })[0])
 
     expect(screen.getByRole('heading', { name: 'Elegí los servicios' })).toBeInTheDocument()
   })

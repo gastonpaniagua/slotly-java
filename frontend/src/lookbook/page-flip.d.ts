@@ -12,9 +12,12 @@ declare module 'page-flip' {
     turnToNextPage(): void
     turnToPrevPage(): void
     turnToPage(pagina: number): void
+    update(): void
     getCurrentPageIndex(): number
     getOrientation(): 'portrait' | 'landscape'
     getRender(): object
+    getSettings(): Record<string, number | string | boolean>
+    getPageCollection(): { getCurrentSpreadIndex(): number }
     destroy(): void
   }
 }

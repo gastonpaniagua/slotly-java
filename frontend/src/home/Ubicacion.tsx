@@ -15,27 +15,25 @@ function Ubicacion({ nombre, direccion, ciudad, latitud, longitud }: Props) {
   const destinoUrl = encodeURIComponent(destino)
 
   return (
-    <section className="seccion" aria-labelledby="titulo-ubicacion">
-      <h2 id="titulo-ubicacion" className="seccion__titulo">Ubicación</h2>
-      <div className="ubicacion">
-        <iframe
-          className="ubicacion__mapa"
-          title={`Mapa con la ubicación de ${nombre}`}
-          src={`https://www.google.com/maps?q=${destinoUrl}&output=embed`}
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-        />
-        <div className="ubicacion__pie">
-          <p className="ubicacion__direccion">{textoDireccion}</p>
-          <a
-            className="btn btn-primary"
-            href={`https://www.google.com/maps/dir/?api=1&destination=${destinoUrl}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Cómo llegar
-          </a>
-        </div>
+    <section aria-labelledby="titulo-ubicacion">
+      <h2 id="titulo-ubicacion" className="visita__titulo">Ubicación</h2>
+      <iframe
+        className="ubicacion__mapa"
+        title={`Mapa con la ubicación de ${nombre}`}
+        src={`https://www.google.com/maps?q=${destinoUrl}&output=embed`}
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+      />
+      <div className="ubicacion__pie">
+        <p className="ubicacion__direccion">{textoDireccion}</p>
+        <a
+          className="btn btn-borde ubicacion__como-llegar"
+          href={`https://www.google.com/maps/dir/?api=1&destination=${destinoUrl}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Cómo llegar
+        </a>
       </div>
     </section>
   )

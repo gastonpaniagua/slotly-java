@@ -65,6 +65,8 @@ export function variablesDeAcento(hex: string | null): Record<string, string> {
     tinta = mezclar(acento, NEGRO, t)
   }
 
+  const fondo = fondoDeMarca(acento)
+
   return {
     '--accent': aHex(acento),
     '--accent-contrast': aHex(textoEncima),
@@ -73,7 +75,27 @@ export function variablesDeAcento(hex: string | null): Record<string, string> {
     '--accent-tint': aHex(tinte),
     // Borde extra cuando el acento se pierde sobre blanco (menos de 3:1).
     '--accent-edge': contraste(acento, BLANCO) < 3 ? 'rgba(17, 24, 39, .18)' : aHex(acento),
+    // Los fondos oscuros de la home (Nuestros trabajos y Contacto), siempre con texto blanco.
+    '--marca-fondo': aHex(fondo),
+    '--marca-fondo-suave': aHex(textoSuaveSobre(fondo)),
+    '--marca-fondo-realce': aHex(realceDe(fondo)),
   }
+}
+
+// Sobre un fondo de marca: el texto secundario (blanco apenas teñido) y el relleno de los botones con borde.
+const textoSuaveSobre = (fondo: Rgb) => mezclar(BLANCO, fondo, 0.14)
+const realceDe = (fondo: Rgb) => mezclar(fondo, BLANCO, 0.14)
+
+// El color del local como fondo: si es claro (amarillo, celeste), se oscurece de a 2 % hasta que se lean bien (4,5:1)
+// el texto secundario y el blanco sobre los botones con borde. Un color que ya es oscuro queda igual.
+function fondoDeMarca(acento: Rgb): Rgb {
+  let fondo = acento
+  let t = 0
+  while ((contraste(textoSuaveSobre(fondo), fondo) < 4.5 || contraste(BLANCO, realceDe(fondo)) < 4.5) && t < 1) {
+    t += 0.02
+    fondo = mezclar(acento, NEGRO, t)
+  }
+  return fondo
 }
 
 // HU-32 CA4: si con ese color de acento el texto de los botones no llega a contraste AA (4,5:1) ni en blanco ni en

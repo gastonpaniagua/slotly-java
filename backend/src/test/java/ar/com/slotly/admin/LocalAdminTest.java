@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -21,8 +22,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+
+import com.jayway.jsonpath.JsonPath;
 
 import jakarta.servlet.http.Cookie;
 
@@ -42,6 +46,7 @@ class LocalAdminTest {
     // Una configuración completa y válida; cada test cambia lo que le importa.
     private static final String BASE = """
             {"nombre": "Barbería Nueva", "descripcion": "Cortes y barba.", "logoUrl": null, "colorAcento": "#C0392B",
+             "fondoPortada": "color", "fondoFotoUrl": null,
              "whatsapp": "353 400-0000", "instagram": "@barberia.nueva", "tiktok": "", "facebook": null,
              "direccion": "San Martín 1200", "ciudad": "Villa María", "alias": "barberia.nueva", "titularCuenta": "Juan Pérez",
              "cbu": "0000003100000000000001", "linkResena": "https://g.page/r/abc/review",
@@ -140,6 +145,94 @@ class LocalAdminTest {
 
         mockMvc.perform(get("/api/admin/local").header(HttpHeaders.HOST, "demo.localhost").cookie(ana))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Fondo de portada: arranca en color liso; con foto, la web la muestra; al volver a color la oculta pero la conserva")
+    void fondoDePortada() throws Exception {
+        mockMvc.perform(get("/api/admin/local").header(HttpHeaders.HOST, "demo.localhost").cookie(admin))
+                .andExpect(jsonPath("$.fondoPortada").value("color"));
+        String foto = subirFoto("demo", admin);
+
+        guardar(conFondo("foto", foto)).andExpect(status().isOk()).andExpect(jsonPath("$.fondoFotoUrl").value(foto));
+        fotoPublica("demo").andExpect(jsonPath("$.fondoFotoUrl").value(foto));
+
+        guardar(conFondo("color", foto)).andExpect(status().isOk()).andExpect(jsonPath("$.fondoFotoUrl").value(foto));
+        fotoPublica("demo").andExpect(jsonPath("$.fondoFotoUrl").isEmpty());
+        assertThat(existe(foto)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Fondo de portada: al reemplazar o quitar la foto, la anterior se borra; si también es el logo, queda")
+    void fondoReemplazado() throws Exception {
+        String primera = subirFoto("demo", admin);
+        String segunda = subirFoto("demo", admin);
+        guardar(conFondo("foto", primera)).andExpect(status().isOk());
+
+        guardar(conFondo("foto", segunda).replace("\"logoUrl\": null", "\"logoUrl\": \"" + segunda + "\"")).andExpect(status().isOk());
+        assertThat(existe(primera)).isFalse();
+
+        guardar(BASE.replace("\"logoUrl\": null", "\"logoUrl\": \"" + segunda + "\"")).andExpect(status().isOk());
+        assertThat(existe(segunda)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Fondo de portada: sin foto, con un valor desconocido o con una foto ajena o externa, no se guarda")
+    void fondoInvalido() throws Exception {
+        guardar(BASE.replace("\"fondoPortada\": \"color\"", "\"fondoPortada\": \"foto\"")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores[0].campo").value("fondoFotoUrl"));
+        guardar(BASE.replace("\"fondoPortada\": \"color\"", "\"fondoPortada\": \"video\"")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores[0].campo").value("fondoPortada"));
+        for (String url : new String[] {"https://otro.sitio/foto.webp", "/api/publico/imagenes/" + UUID.randomUUID()}) {
+            guardar(conFondo("foto", url)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errores[0].campo").value("fondoFotoUrl"));
+        }
+    }
+
+    @Test
+    @DisplayName("Fondo de portada: es de cada local; otro no puede usar su foto, verla ni cambiarla")
+    void fondoDeCadaLocal() throws Exception {
+        UUID otraId = jdbc.queryForObject("INSERT INTO local (nombre, subdominio) VALUES ('Otra', 'otra') RETURNING id", UUID.class);
+        jdbc.update("INSERT INTO usuario (local_id, email, password_hash, rol) VALUES (?, 'duenio@otra.com', ?, 'admin')",
+                otraId, encoder.encode(CLAVE));
+        Cookie adminOtra = PanelDeTest.ingresar(mockMvc, "otra", "duenio@otra.com", CLAVE);
+        String deOtra = subirFoto("otra", adminOtra);
+        String deDemo = subirFoto("demo", admin);
+
+        guardar(conFondo("foto", deOtra)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores[0].campo").value("fondoFotoUrl"));
+        guardar(conFondo("foto", deDemo)).andExpect(status().isOk());
+
+        fotoPublica("otra").andExpect(jsonPath("$.fondoFotoUrl").isEmpty());
+        mockMvc.perform(get(deDemo).header(HttpHeaders.HOST, "demo.localhost")).andExpect(status().isOk());
+        mockMvc.perform(get(deDemo).header(HttpHeaders.HOST, "otra.localhost")).andExpect(status().isNotFound());
+        // La sesión de un local no sirve en el otro.
+        int estado = mockMvc.perform(put("/api/admin/local").header(HttpHeaders.HOST, "otra.localhost").cookie(admin)
+                .contentType(MediaType.APPLICATION_JSON).content(BASE).with(PanelDeTest.conCsrf())).andReturn().getResponse().getStatus();
+        assertThat(estado).isIn(401, 403);
+        assertThat(jdbc.queryForObject("SELECT nombre FROM local WHERE id = ?", String.class, otraId)).isEqualTo("Otra");
+    }
+
+    private static String conFondo(String fondo, String foto) {
+        return BASE.replace("\"fondoPortada\": \"color\", \"fondoFotoUrl\": null",
+                "\"fondoPortada\": \"" + fondo + "\", \"fondoFotoUrl\": \"" + foto + "\"");
+    }
+
+    private String subirFoto(String local, Cookie sesion) throws Exception {
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1};
+        return JsonPath.read(mockMvc.perform(multipart("/api/admin/imagenes")
+                        .file(new MockMultipartFile("archivo", "foto.png", "image/png", png))
+                        .header(HttpHeaders.HOST, local + ".localhost").cookie(sesion).with(PanelDeTest.conCsrf()))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.url");
+    }
+
+    private boolean existe(String url) {
+        return jdbc.queryForObject("SELECT count(*) FROM imagen WHERE id = ?::uuid", Integer.class,
+                url.substring(url.lastIndexOf('/') + 1)) == 1;
+    }
+
+    private ResultActions fotoPublica(String local) throws Exception {
+        return mockMvc.perform(get("/api/publico/local").header(HttpHeaders.HOST, local + ".localhost")).andExpect(status().isOk());
     }
 
     private ResultActions guardar(String cuerpo) throws Exception {

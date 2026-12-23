@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { unLocal, unServicio } from '../test/datos'
@@ -13,9 +13,26 @@ describe('Home', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Barbería Demo' })).toBeInTheDocument()
   })
 
+  it('portada: con foto del local la muestra de fondo; sin foto o si no carga, queda el color liso', () => {
+    const { container, unmount } = renderConRouter(<Home local={unLocal({ fondoFotoUrl: '/api/publico/imagenes/f' })} />)
+    const foto = container.querySelector('.encabezado--foto .encabezado__fondo img')
+    expect(foto).toHaveAttribute('src', '/api/publico/imagenes/f')
+
+    fireEvent.error(foto!)
+    expect(container.querySelector('.encabezado__fondo')).toBeNull()
+    expect(container.querySelector('.encabezado--foto')).toBeNull()
+    unmount()
+
+    const sinFoto = renderConRouter(<Home local={unLocal()} />)
+    expect(sinFoto.container.querySelector('.encabezado__fondo')).toBeNull()
+  })
+
   it('con servicios muestra "Reservar turno" hacia el paso 1; sin servicios, no', () => {
     const { unmount } = renderConRouter(<Home local={unLocal({ servicios: [unServicio()] })} />)
-    expect(screen.getByRole('link', { name: 'Reservar turno' })).toHaveAttribute('href', '/reservar/servicios')
+    // El del encabezado y el de Contacto.
+    const reservar = screen.getAllByRole('link', { name: 'Reservar turno' })
+    expect(reservar.map((link) => link.getAttribute('href'))).toEqual(['/reservar/servicios', '/reservar/servicios'])
+    expect(screen.getByRole('link', { name: 'Mis turnos' })).toHaveAttribute('href', '/mis-turnos')
     unmount()
 
     renderConRouter(<Home local={unLocal({ servicios: [] })} />)
@@ -29,7 +46,8 @@ describe('Home', () => {
 
     renderConRouter(<Home local={unLocal({ nombre: 'barbería demo', logoUrl: null })} />)
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
-    expect(screen.getByText('B')).toBeInTheDocument()
+    // En la barra y en el encabezado.
+    expect(screen.getAllByText('B')).toHaveLength(2)
   })
 
   it('HU-01 CA1: muestra cada servicio con descripción, precio y duración, en el orden recibido', () => {
@@ -40,7 +58,7 @@ describe('Home', () => {
       ],
     })} />)
 
-    const servicios = screen.getAllByRole('listitem')
+    const servicios = within(screen.getByRole('region', { name: 'Servicios' })).getAllByRole('listitem')
     expect(servicios).toHaveLength(2)
     expect(within(servicios[0]).getByRole('heading', { name: 'Corte y barba' })).toBeInTheDocument()
     expect(servicios[0]).toHaveTextContent('El combo completo')
@@ -51,18 +69,24 @@ describe('Home', () => {
     expect(servicios[1]).toHaveTextContent('20 min')
   })
 
-  it('HU-02 CA1: muestra la semana de lunes a domingo, con sus franjas y "Cerrado" en los días sin horario', () => {
+  it('HU-02 CA1: muestra los días agrupados por horario, y los cerrados aparte', () => {
     const franjas = [{ desde: '10:00', hasta: '13:00' }, { desde: '16:00', hasta: '20:00' }]
     renderConRouter(<Home local={unLocal({
       horarios: [0, 1, 2, 3, 4, 5, 6].map((dia) => ({ diaSemana: dia, franjas: dia >= 2 ? franjas : [] })),
     })} />)
 
     const dias = within(screen.getByRole('region', { name: 'Horarios de atención' })).getAllByRole('term')
-    expect(dias.map((dia) => dia.textContent)).toEqual(
-      ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'])
-    expect(dias[0].nextElementSibling).toHaveTextContent('Cerrado')
-    expect(dias[1].nextElementSibling).toHaveTextContent('10:00 a 13:00 y 16:00 a 20:00')
-    expect(dias[6].nextElementSibling).toHaveTextContent('Cerrado')
+    expect(dias.map((dia) => [dia.textContent, dia.nextElementSibling?.textContent])).toEqual([
+      ['Martes a sábado', '10 a 13 y 16 a 20 h'],
+      ['Lunes y domingo', 'Cerrado'],
+    ])
+  })
+
+  it('si ningún día tiene horario, la sección de horarios no aparece', () => {
+    renderConRouter(<Home local={unLocal({ horarios: [{ diaSemana: 1, franjas: [] }], direccion: 'San Martín 1200' })} />)
+
+    expect(screen.queryByRole('region', { name: 'Horarios de atención' })).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Ubicación' })).toBeInTheDocument()
   })
 
   it('HU-02 CA3: con dirección muestra la dirección, el mapa y "Cómo llegar" a Google Maps', () => {

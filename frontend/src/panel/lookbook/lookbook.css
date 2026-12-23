@@ -297,19 +297,11 @@
 
 .lookbook-admin__marco {
   margin: var(--space-3) auto 0;
-  padding: var(--space-4) var(--gutter);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-surface-muted);
   overflow: hidden;
 }
 
 .lookbook-admin__marco--celular {
   max-width: 375px;
-}
-
-/* En la home la revista mide según la pantalla (100vw); acá, según el marco. */
-.lookbook-admin__marco .revista {
-  width: 100%;
-  margin: 0;
 }

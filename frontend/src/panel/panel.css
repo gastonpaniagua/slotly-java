@@ -656,3 +656,71 @@
 .agenda__item--fallo {
   border-left: 3px solid var(--color-danger);
 }
+
+/* Fondo de portada, con la portada real en chico como vista previa. */
+.local__fondo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.local__fondo-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.local__fondo-opcion {
+  flex: 1 1 180px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.local__fondo-opcion:has(input:checked) {
+  border-color: var(--accent-edge);
+  background: var(--accent-tint);
+}
+
+.local__fondo-opcion:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.local__quitar {
+  align-self: flex-start;
+}
+
+.local__vista {
+  max-width: 100%;
+  margin: 0 auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+/* En celular se ve como en un celular; en pantallas grandes, como en una computadora a la mitad. */
+.local__vista-home {
+  width: 390px;
+  min-height: 0;
+  background: var(--color-bg);
+  zoom: .75;
+}
+
+@media (min-width: 768px) {
+  .local__vista-home {
+    width: 1280px;
+    /* El lugar de la barra de arriba, que la foto también ocupa. */
+    padding-top: 80px;
+    zoom: .5;
+  }
+}

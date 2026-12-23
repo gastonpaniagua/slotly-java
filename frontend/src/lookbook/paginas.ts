@@ -76,6 +76,18 @@ export function fotoDePortada(portadaUrl: string | null, trabajos: TrabajoDelLoo
   return elegido ? (fotoConPapel(elegido, 'principal') ?? null) : null
 }
 
+// Cómo está la revista a doble página: cerrada se ve una sola tapa, que va centrada (revista.css la corre).
+export type Postura = 'portada' | 'abierta' | 'contraportada'
+
+export function posturaDe(indice: number, total: number): Postura {
+  return indice <= 0 ? 'portada' : indice >= total - 1 ? 'contraportada' : 'abierta'
+}
+
+// Si una página está a la vista. A doble página, page-flip avisa la de la izquierda; las dos tapas van solas.
+export function aLaVista(pagina: number, indice: number, total: number, dosPaginas: boolean): boolean {
+  return pagina === indice || (dosPaginas && posturaDe(indice, total) === 'abierta' && pagina === indice + 1)
+}
+
 // El contador de páginas. En dos páginas, page-flip avisa la de la izquierda.
 export function etiquetaDePagina(indice: number, total: number, dosPaginas: boolean): string {
   if (indice <= 0) {
@@ -88,4 +100,9 @@ export function etiquetaDePagina(indice: number, total: number, dosPaginas: bool
     return `Páginas ${indice + 1} y ${indice + 2} de ${total}`
   }
   return `Página ${indice + 1} de ${total}`
+}
+
+// El mismo contador para el ancho del celular.
+export function etiquetaCorta(indice: number, total: number): string {
+  return indice <= 0 ? 'Portada' : `${indice + 1} de ${total}`
 }

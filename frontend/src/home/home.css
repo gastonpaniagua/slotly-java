@@ -1,247 +1,688 @@
-/* Home del local, con los tokens del diseño. El color del local entra por las variables --accent-*. */
+/* Home del local, con los tokens del diseño. El color del local entra por las variables --accent-* y --marca-*
+   (acento.ts). Celular primero; desde 768 px, tablet y escritorio. */
 
 .home {
+  --home-aire: 16px;      /* aire a los costados de las tarjetas */
+  --home-seccion: 48px;   /* aire arriba y abajo de cada sección */
   min-height: 100vh;
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: var(--space-6) var(--gutter) var(--space-16);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
 }
 
-/* ---- Tarjeta de presentación ---- */
+@media (min-width: 768px) {
+  .home {
+    --home-aire: 32px;
+    --home-seccion: 60px;
+  }
+}
 
-.encabezado {
+@media (min-width: 1024px) {
+  .home {
+    --home-aire: 24px;
+    --home-seccion: 80px;
+  }
+}
+
+/* Al ir a una sección desde la barra, el título queda debajo de ella. */
+.home [id] {
+  scroll-margin-top: -40px;
+}
+
+.home #inicio,
+.home #horarios {
+  scroll-margin-top: 40px;
+}
+
+/* ---- Piezas compartidas ---- */
+
+.tarjeta {
+  max-width: var(--home-max);
+  margin: 0 auto;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-top: 4px solid var(--accent);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
-  padding: var(--space-8) var(--space-6);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: var(--space-3);
+  border-top: 6px solid var(--accent);
+  border-radius: 22px;
+  box-shadow: var(--shadow-lg);
 }
 
-.encabezado__logo {
-  width: 88px;
-  height: 88px;
+.logo {
   border-radius: var(--radius-full);
   object-fit: cover;
   border: 1px solid var(--color-border);
 }
 
-.encabezado__logo--inicial {
+.logo--inicial {
   display: grid;
   place-items: center;
   background: var(--accent);
   color: var(--accent-contrast);
-  border: 1px solid var(--accent-edge);
-  font-size: 36px;
+  border-color: var(--accent-edge);
   font-weight: var(--fw-semibold);
 }
 
+.boton-home {
+  min-height: 56px;
+  border-radius: 14px;
+  font-size: 17px;
+}
+
+/* ---- Barra de arriba (tablet y escritorio) ---- */
+
+.barra-secciones {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .barra-secciones {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    padding: 16px var(--home-aire) 0;
+    /* El aire de los costados no tapa lo que hay detrás. */
+    pointer-events: none;
+  }
+}
+
+.barra-secciones__nav {
+  max-width: var(--home-max);
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 9px 10px 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  box-shadow: 0 1px 3px rgba(17, 24, 39, .08), 0 10px 28px rgba(17, 24, 39, .12);
+  pointer-events: auto;
+}
+
+.barra-secciones__inicio {
+  flex: none;
+  border-radius: var(--radius-full);
+  text-decoration: none;
+}
+
+.barra-secciones__logo {
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+}
+
+.barra-secciones__enlaces {
+  display: flex;
+  align-items: center;
+}
+
+.barra-secciones__enlace {
+  min-height: var(--tap-min);
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+}
+
+.barra-secciones__enlace:hover {
+  color: var(--color-text-soft);
+}
+
+.barra-secciones__reservar {
+  min-height: var(--tap-min);
+  margin-left: var(--space-2);
+  white-space: nowrap;
+}
+
+@media (min-width: 1024px) {
+  .barra-secciones__enlace {
+    padding: 0 16px;
+  }
+}
+
+/* ---- Barra de abajo (celular) ---- */
+
+.barra-reserva {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 28px rgba(17, 24, 39, .14);
+}
+
+.barra-reserva__boton {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 14px;
+  font-size: 17px;
+}
+
+@media (min-width: 768px) {
+  .barra-reserva {
+    display: none;
+  }
+}
+
+/* Con el teclado, el elemento enfocado no queda atrás de las barras. */
+@media (max-width: 767px) {
+  html:has(.home) {
+    scroll-padding-bottom: 96px;
+  }
+}
+
+@media (min-width: 768px) {
+  html:has(.home) {
+    scroll-padding-top: 80px;
+  }
+}
+
+/* ---- Encabezado ---- */
+
+.encabezado {
+  padding: 16px var(--home-aire) var(--home-seccion);
+}
+
+.encabezado__tarjeta {
+  padding: 28px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.encabezado__logo {
+  width: 96px;
+  height: 96px;
+  font-size: 40px;
+}
+
 .encabezado__nombre {
-  font-size: var(--fs-h1);
-  line-height: var(--lh-h1);
+  max-width: 100%;
+  margin-top: 16px;
+  font-size: 32px;
+  line-height: 1.15;
   font-weight: var(--fw-bold);
+  letter-spacing: -.02em;
   overflow-wrap: anywhere;
 }
 
 .encabezado__descripcion {
-  max-width: 520px;
-  font-size: var(--fs-body-lg);
-  line-height: var(--lh-body-lg);
+  max-width: 34em;
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.5;
   color: var(--color-text-soft);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
-.encabezado__reservar {
-  margin-top: var(--space-3);
+.encabezado__acciones {
   width: 100%;
-  max-width: 320px;
+  max-width: 360px;
+  margin-top: 24px;
+  display: grid;
+  gap: 12px;
 }
 
-/* ---- Secciones ---- */
-
-.seccion__titulo {
-  font-size: var(--fs-h2);
-  line-height: var(--lh-h2);
-  font-weight: var(--fw-semibold);
-  margin-bottom: var(--space-4);
+.home--cargando .esqueleto + .esqueleto {
+  margin-top: 16px;
 }
 
-.seccion__vacio {
-  padding: var(--space-6);
-  background: var(--color-surface);
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-lg);
-  color: var(--color-text-soft);
-  text-align: center;
+@media (min-width: 768px) {
+  .encabezado {
+    padding-top: 24px;
+  }
+
+  .tarjeta {
+    border-radius: 24px;
+  }
+
+  .encabezado__tarjeta {
+    padding: 44px 32px 40px;
+  }
+
+  .encabezado__logo {
+    width: 112px;
+    height: 112px;
+  }
+
+  .encabezado__nombre {
+    margin-top: 20px;
+    font-size: 44px;
+  }
+
+  .encabezado__descripcion {
+    font-size: 18px;
+  }
+
+  .encabezado__acciones {
+    margin-top: 28px;
+  }
+
+  .boton-home {
+    font-size: 18px;
+  }
+}
+
+/* Con foto del local: la foto cubre toda la portada, de lado a lado y por detrás de la barra, hasta la sección que
+   sigue. La tarjeta va encima. */
+.encabezado--foto {
+  position: relative;
+  padding-top: 150px;
+}
+
+.encabezado__fondo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--portada-base);
+}
+
+.encabezado__fondo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--portada-capa);
+}
+
+.encabezado__fondo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.encabezado--foto .encabezado__tarjeta {
+  position: relative;
+}
+
+@media (min-width: 768px) {
+  .encabezado--foto {
+    padding-top: 64px;
+  }
+
+  .encabezado--foto .encabezado__tarjeta {
+    max-width: 540px;
+  }
+
+  /* 80 px: el lugar que ocupa la barra de arriba. */
+  .encabezado__fondo {
+    top: -80px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .encabezado--foto {
+    padding-top: 72px;
+  }
+
+  .encabezado--foto .encabezado__tarjeta {
+    max-width: 660px;
+  }
 }
 
 /* ---- Servicios ---- */
 
 .servicios {
+  padding: var(--home-seccion) var(--home-aire);
+}
+
+/* Sin revista, el encabezado ya dejó el aire. */
+.encabezado + .servicios {
+  padding-top: 0;
+}
+
+/* Con foto, ese aire quedó sobre la foto: la tarjeta de servicios necesita el suyo. */
+.encabezado--foto + .servicios {
+  padding-top: var(--home-seccion);
+}
+
+.servicios__tarjeta {
+  padding: 24px 20px 6px;
+}
+
+.servicios__titulo {
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: var(--fw-bold);
+  letter-spacing: -.01em;
+}
+
+.servicios__bajada {
+  margin: 4px 0 18px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-text-soft);
+}
+
+.servicios__vacio {
+  margin: 12px 0 18px;
+  color: var(--color-text-soft);
+}
+
+.servicios__lista {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
 }
 
 .servicio {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-}
-
-.servicio__datos {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
+  padding: 16px 0;
+  border-top: 1px solid var(--color-border);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'nombre precio' 'descripcion descripcion' 'duracion duracion';
+  column-gap: 12px;
 }
 
 .servicio__nombre {
-  font-size: var(--fs-body-lg);
-  line-height: var(--lh-body-lg);
+  grid-area: nombre;
+  font-size: 17px;
+  line-height: 1.5;
   font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
 }
 
 .servicio__descripcion {
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
+  grid-area: descripcion;
+  margin-top: 2px;
+  line-height: 1.5;
   color: var(--color-text-soft);
+  overflow-wrap: anywhere;
 }
 
 .servicio__duracion {
-  font-size: var(--fs-caption);
-  line-height: var(--lh-caption);
-  color: var(--color-text-muted);
+  grid-area: duracion;
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-soft);
+  white-space: nowrap;
 }
 
-/* ---- Horarios ---- */
+.servicio__precio {
+  grid-area: precio;
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: var(--fw-semibold);
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .servicios__tarjeta {
+    padding: 36px 32px 16px;
+  }
+
+  .servicios__titulo {
+    font-size: 32px;
+  }
+
+  .servicios__bajada {
+    margin: 6px 0 20px;
+  }
+
+  .servicio {
+    padding: 20px 0;
+    grid-template-columns: minmax(0, 1fr) 104px minmax(92px, auto);
+    grid-template-areas: 'nombre duracion precio' 'descripcion duracion precio';
+    column-gap: 28px;
+    align-items: center;
+  }
+
+  .servicio__nombre,
+  .servicio__precio {
+    font-size: 18px;
+  }
+
+  .servicio__duracion {
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .servicios__tarjeta {
+    padding-inline: 40px;
+  }
+}
+
+/* ---- Horarios y ubicación ---- */
+
+.visita {
+  padding: var(--home-seccion) 24px;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+.visita__contenido {
+  max-width: var(--home-max);
+  margin: 0 auto;
+  display: grid;
+  gap: 44px;
+}
+
+.visita__contenido > section {
+  min-width: 0;
+}
+
+.visita__titulo {
+  margin-bottom: 16px;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: var(--fw-bold);
+  letter-spacing: -.01em;
+}
 
 .horarios {
   margin: 0;
-  padding: var(--space-2) var(--space-5);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
 }
 
-.horarios__dia {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-divider);
+.horarios__grupo {
+  padding: 24px 0;
+  border-top: 1px solid var(--color-border);
 }
 
-.horarios__dia:last-child {
-  border-bottom: none;
+.horarios__grupo:first-child {
+  padding-top: 0;
+  border-top: 0;
 }
 
-.horarios__nombre {
+.horarios__grupo:last-child {
+  padding-bottom: 0;
+}
+
+.horarios__dias {
+  font-size: 17px;
+  line-height: 1.5;
   font-weight: var(--fw-medium);
-}
-
-.horarios__franjas {
-  margin: 0;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
   color: var(--color-text-soft);
 }
 
-.horarios__franjas--cerrado {
-  color: var(--color-text-muted);
+.horarios__horas {
+  margin: 4px 0 0;
+  font-size: 25px;
+  line-height: 1.3;
+  font-weight: var(--fw-semibold);
 }
 
-/* ---- Ubicación ---- */
-
-.ubicacion {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
+.horarios__horas--cerrado {
+  color: var(--color-text-soft);
 }
 
 .ubicacion__mapa {
   display: block;
   width: 100%;
-  height: 220px;
-  border: 0;
+  height: 190px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
   background: var(--color-skeleton);
 }
 
 .ubicacion__pie {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  margin-top: 16px;
+  display: grid;
+  gap: 14px;
 }
 
 .ubicacion__direccion {
+  font-size: 16px;
+  line-height: 1.5;
   font-weight: var(--fw-medium);
+  overflow-wrap: anywhere;
+}
+
+.ubicacion__como-llegar {
+  font-size: 16px;
+}
+
+@media (min-width: 768px) {
+  .visita {
+    padding-inline: var(--home-aire);
+  }
+
+  .visita__contenido {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+
+  .visita__titulo {
+    margin-bottom: 20px;
+    font-size: 28px;
+  }
+
+  .horarios__horas {
+    font-size: 28px;
+  }
+
+  .ubicacion__mapa {
+    height: 236px;
+    border-radius: 20px;
+  }
+
+  .ubicacion__pie {
+    margin-top: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .ubicacion__direccion {
+    font-size: 17px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .visita__contenido {
+    gap: 72px;
+  }
 }
 
 /* ---- Contacto ---- */
 
 .contacto {
+  --focus-ring: var(--marca-sobre-fondo);
+  padding: 44px 24px 40px;
+  background: var(--marca-fondo);
+  color: var(--marca-sobre-fondo);
+}
+
+.contacto__contenido {
+  max-width: var(--home-max);
+  margin: 0 auto;
+  display: grid;
+  gap: 12px;
+}
+
+.contacto__datos {
+  min-width: 0;
+}
+
+.contacto__titulo {
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: var(--fw-bold);
+}
+
+.contacto__redes {
   list-style: none;
-  margin: 0;
+  margin: 20px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: var(--space-3);
+  gap: 12px;
 }
 
-.contacto__link {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-4) var(--space-5);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  color: inherit;
-  text-decoration: none;
-}
-
-.contacto__link:hover {
-  border-color: var(--color-border-strong);
+.contacto__redes li {
+  min-width: 0;
 }
 
 .contacto__red {
-  font-weight: var(--fw-semibold);
+  min-height: 52px;
+  padding: 8px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1.5px solid var(--marca-borde);
+  border-radius: 14px;
+  background: var(--marca-fondo-realce);
+  color: inherit;
+  font-size: 16px;
+  font-weight: var(--fw-medium);
+  text-decoration: none;
 }
 
-.contacto__detalle {
-  font-size: var(--fs-small);
-  color: var(--color-text-soft);
+.contacto__red:hover {
+  border-color: var(--marca-sobre-fondo);
+}
+
+.contacto__red svg {
+  flex: none;
+}
+
+.contacto__texto {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-/* El precio va en --accent-ink: el acento oscurecido hasta que se lee bien sobre blanco. */
-.servicio__precio {
-  font-size: var(--fs-body-lg);
-  line-height: var(--lh-body-lg);
-  font-weight: var(--fw-semibold);
-  color: var(--accent-ink);
-  white-space: nowrap;
+@media (min-width: 768px) {
+  .contacto {
+    padding: 56px var(--home-aire);
+  }
+
+  .contacto__contenido {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+  }
+
+  .contacto__titulo {
+    font-size: 28px;
+  }
+
+  .contacto__redes {
+    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .contacto__reservar {
+    flex: none;
+    padding: 0 26px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .contacto__reservar {
+    padding: 0 36px;
+  }
 }

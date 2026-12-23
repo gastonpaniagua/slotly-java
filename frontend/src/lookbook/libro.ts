@@ -2,6 +2,8 @@
 import { PageFlip } from 'page-flip'
 import 'page-flip/src/Style/stPageFlip.css'
 
+import { posturaDe, type Postura } from './paginas'
+
 // Monta page-flip sobre las páginas que dibujó React y las devuelve al desmontar (D12).
 //
 // page-flip mueve los elementos de las páginas adentro de un bloque suyo, y su destroy() borra el elemento donde se
@@ -20,12 +22,16 @@ export type Libro = {
   siguiente(): void
   anterior(): void
   irA(pagina: number): void
+  // Prende o apaga la animación con el libro ya armado.
+  animar(conAnimacion: boolean): void
   destruir(): void
 }
 
 type Opciones = {
   sinAnimacion: boolean
-  alPasar: (pagina: number) => void
+  alPasar: (pagina: number, dosPaginas: boolean) => void
+  // Una hoja empezó a girar: cómo va a quedar la revista. Null cuando la hoja terminó de girar o volvió a su lugar.
+  alGirar: (destino: Postura | null) => void
   alCambiarOrientacion: (orientacion: Orientacion) => void
 }
 
@@ -54,6 +60,11 @@ const AJUSTES = {
   startPage: 0,
 }
 
+// Con movimiento reducido, las páginas cambian sin animación (page-flip no acepta 0).
+function ajustesDeAnimacion(conAnimacion: boolean) {
+  return { flippingTime: conAnimacion ? 800 : 1, drawShadow: conAnimacion, showPageCorners: conAnimacion }
+}
+
 export function montarLibro(contenedor: HTMLElement, fuente: HTMLElement, opciones: Opciones): Libro {
   const paginas = Array.from(fuente.children) as HTMLElement[]
   const bloque = document.createElement('div')
@@ -62,6 +73,7 @@ export function montarLibro(contenedor: HTMLElement, fuente: HTMLElement, opcion
 
   let vivo = true
   let enPantalla = true
+  let sinAnimacion = opciones.sinAnimacion
 
   function devolverPaginas() {
     for (const pagina of paginas) {
@@ -73,10 +85,7 @@ export function montarLibro(contenedor: HTMLElement, fuente: HTMLElement, opcion
 
   const libro = new PageFlip(bloque, {
     ...AJUSTES,
-    // Con movimiento reducido, las páginas cambian sin animación (page-flip no acepta 0).
-    flippingTime: opciones.sinAnimacion ? 1 : 800,
-    drawShadow: !opciones.sinAnimacion,
-    showPageCorners: !opciones.sinAnimacion,
+    ...ajustesDeAnimacion(!opciones.sinAnimacion),
   })
   try {
     libro.loadFromHTML(paginas)
@@ -89,12 +98,20 @@ export function montarLibro(contenedor: HTMLElement, fuente: HTMLElement, opcion
   // page-flip redibuja las páginas en cada cuadro de animación del navegador, aunque nadie las toque, y ese ciclo no
   // se corta nunca (ni con destroy). Se reemplaza el dibujo por uno que no hace nada cuando la revista no se ve o ya
   // se desmontó: así no gasta batería mientras se mira el resto de la home.
-  const render = libro.getRender() as { render?: (momento: number) => void }
+  const render = libro.getRender() as {
+    render?: (momento: number) => void
+    timer?: number
+    finishAnimation?: () => void
+    getDirection?: () => number
+  }
   const dibujar = render.render?.bind(render)
   if (dibujar) {
     render.render = (momento) => {
       if (vivo && enPantalla) {
         dibujar(momento)
+      } else {
+        // El reloj sigue: si no, una hoja que empieza a girar al volver a la pantalla saltaría al final.
+        render.timer = momento
       }
     }
   }
@@ -102,11 +119,38 @@ export function montarLibro(contenedor: HTMLElement, fuente: HTMLElement, opcion
     ? null
     : new IntersectionObserver(([entrada]) => { enPantalla = entrada.isIntersecting })
   observador?.observe(contenedor)
+  // page-flip solo se entera cuando cambia la ventana: al entrar o salir de pantalla completa cambia su contenedor.
+  const medidor = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (vivo) { libro.update() } })
+  medidor?.observe(contenedor)
 
   libro.on('flip', (evento) => {
     if (vivo) {
-      opciones.alPasar(evento.data as number)
+      opciones.alPasar(evento.data as number, libro.getOrientation() === 'landscape')
     }
+  })
+  // Avisa apenas empieza el giro (con un botón o arrastrando la hoja), así la tapa se corre a la vez que gira.
+  let estado: unknown = 'read'
+  libro.on('changeState', (evento) => {
+    estado = evento.data
+    if (estado === 'read') {
+      if (vivo) {
+        opciones.alGirar(null)
+      }
+      return
+    }
+    // "fold_corner" es solo la punta que se levanta al pasar el mouse.
+    if (estado !== 'flipping' && estado !== 'user_fold') {
+      return
+    }
+    // Al arrastrar, page-flip avisa antes de saber para qué lado: se mira cuando terminó de empezar.
+    queueMicrotask(() => {
+      if (!vivo || estado === 'read') {
+        return
+      }
+      const destino = libro.getPageCollection().getCurrentSpreadIndex() + (render.getDirection?.() === 1 ? -1 : 1)
+      const pliegos = libro.getOrientation() === 'landscape' ? paginas.length / 2 + 1 : paginas.length
+      opciones.alGirar(posturaDe(destino, pliegos))
+    })
   })
   libro.on('changeOrientation', (evento) => {
     if (vivo) {
@@ -120,12 +164,25 @@ export function montarLibro(contenedor: HTMLElement, fuente: HTMLElement, opcion
   })
 
   return {
-    siguiente: () => (opciones.sinAnimacion ? libro.turnToNextPage() : libro.flipNext()),
-    anterior: () => (opciones.sinAnimacion ? libro.turnToPrevPage() : libro.flipPrev()),
-    irA: (pagina) => (opciones.sinAnimacion ? libro.turnToPage(pagina) : libro.flip(pagina)),
+    siguiente: () => (sinAnimacion ? libro.turnToNextPage() : libro.flipNext()),
+    anterior: () => (sinAnimacion ? libro.turnToPrevPage() : libro.flipPrev()),
+    irA: (pagina) => {
+      // Si otra hoja está girando, primero termina: page-flip cuenta desde donde está y abriría en otra página.
+      render.finishAnimation?.()
+      if (sinAnimacion) {
+        libro.turnToPage(pagina)
+      } else {
+        libro.flip(pagina)
+      }
+    },
+    animar: (conAnimacion) => {
+      sinAnimacion = !conAnimacion
+      Object.assign(libro.getSettings(), ajustesDeAnimacion(conAnimacion))
+    },
     destruir: () => {
       vivo = false
       observador?.disconnect()
+      medidor?.disconnect()
       devolverPaginas()
       libro.destroy()
     },
