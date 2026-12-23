@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import ar.com.slotly.local.Local;
 import ar.com.slotly.local.LocalResolver;
@@ -35,8 +36,9 @@ class ResumenAdminController {
     }
 
     // ingresosSemana: suma de los precios copiados de los turnos de la semana que no se cancelaron.
-    record Resumen(LocalDate hoy, LocalDate semanaDesde, LocalDate semanaHasta, int turnosHoy, int turnosSemana,
-            long ingresosSemana, int faltasSemana) {
+    // plan: con 'pro', el panel muestra el Dashboard Pro en lugar de estas cuatro cuentas.
+    record Resumen(@Schema(allowableValues = {"base", "pro"}) String plan, LocalDate hoy, LocalDate semanaDesde,
+            LocalDate semanaHasta, int turnosHoy, int turnosSemana, long ingresosSemana, int faltasSemana) {
     }
 
     @GetMapping("/api/admin/resumen")
@@ -60,7 +62,7 @@ class ResumenAdminController {
                 """,
                 inicioDe(hoy, zona), inicioDe(hoy.plusDays(1), zona),
                 local.getId(), inicioDe(lunes, zona), inicioDe(domingo.plusDays(1), zona));
-        return new Resumen(hoy, lunes, domingo, ((Number) cuentas.get("hoy")).intValue(),
+        return new Resumen(local.getPlan(), hoy, lunes, domingo, ((Number) cuentas.get("hoy")).intValue(),
                 ((Number) cuentas.get("semana")).intValue(), ((Number) cuentas.get("ingresos")).longValue(),
                 ((Number) cuentas.get("faltas")).intValue());
     }

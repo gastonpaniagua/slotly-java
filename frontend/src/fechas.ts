@@ -55,3 +55,28 @@ export function textoDeLaSemana(lunes: string): string {
   }
   return `${formatoDiaMes.format(aDate(lunes))} al ${formatoDiaMes.format(aDate(domingo))}`
 }
+
+// "17 de noviembre", "1 al 30 de noviembre", "28 de octubre al 3 de noviembre" o, si cruza de año,
+// "20 de diciembre de 2026 al 5 de enero de 2027".
+export function textoDelRango(desde: string, hasta: string): string {
+  const diaMes = (fecha: string) => formatoDiaMes.format(aDate(fecha))
+  if (desde === hasta) {
+    return diaMes(desde)
+  }
+  if (desde.slice(0, 4) !== hasta.slice(0, 4)) {
+    return `${diaMes(desde)} de ${desde.slice(0, 4)} al ${diaMes(hasta)} de ${hasta.slice(0, 4)}`
+  }
+  return desde.slice(0, 7) === hasta.slice(0, 7)
+    ? `${numeroDelDia(desde)} al ${diaMes(hasta)}`
+    : `${diaMes(desde)} al ${diaMes(hasta)}`
+}
+
+// "2026-11-03" → "3/11"
+export function fechaCorta(fecha: string): string {
+  return `${numeroDelDia(fecha)}/${Number(fecha.slice(5, 7))}`
+}
+
+// Cuántos días hay entre las dos, contando ambas.
+export function cantidadDeDias(desde: string, hasta: string): number {
+  return Math.round((aDate(hasta).getTime() - aDate(desde).getTime()) / 86_400_000) + 1
+}

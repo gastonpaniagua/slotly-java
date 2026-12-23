@@ -22,6 +22,8 @@ public class Local {
     private String subdominio;
     private String zonaHoraria;
     private boolean activo;
+    // 'base' o 'pro' (V16). Lo define Slotly: el dueño no lo puede cambiar desde su panel.
+    private String plan;
 
     // Marca
     private String descripcion;
@@ -80,6 +82,14 @@ public class Local {
 
     public boolean isActivo() {
         return activo;
+    }
+
+    public String getPlan() {
+        return plan;
+    }
+
+    public boolean esPro() {
+        return "pro".equals(plan);
     }
 
     public String getDescripcion() {

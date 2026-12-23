@@ -52,6 +52,13 @@ export type ClienteConHistorial = Esquemas['ClienteConHistorial']
 export type TurnoDelHistorial = Esquemas['TurnoDelHistorial']
 export type ConfiguracionDelLocal = Esquemas['ConfiguracionDelLocal']
 export type ResumenDeLaSemana = Esquemas['Resumen']
+// Dashboard Pro. comparacion viene en null si el período no empezó (otro objeto que swagger no marca).
+export type ComparacionDelDashboard = Esquemas['ComparacionDelDashboard']
+export type Dashboard = Omit<Esquemas['Dashboard'], 'comparacion'> & { comparacion: ComparacionDelDashboard | null }
+export type PuntoDelGrafico = Esquemas['PuntoDelGrafico']
+export type ServicioDelRanking = Esquemas['ServicioDelRanking']
+export type RendimientoProfesional = Esquemas['RendimientoProfesional']
+export type HoraDemandada = Esquemas['HoraDemandada']
 export type BandejaDeAvisos = Esquemas['Bandeja']
 export type Aviso = Esquemas['Notificacion']
 

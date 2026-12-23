@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { verResumen } from '../api/admin'
 import type { ResumenDeLaSemana } from '../api/tipos'
@@ -6,7 +6,11 @@ import { fechaLarga, textoDeLaSemana } from '../fechas'
 import { formatearPrecio } from '../formato'
 import { useSesion } from './sesion'
 
+// Aparte del resto: se baja solo al abrirlo, así no pesa en la página de quien entra a reservar.
+const DashboardPro = lazy(() => import('./dashboard/DashboardPro'))
+
 // Un vistazo a cómo viene el local (HU-33): turnos de hoy y de la semana, ingresos estimados y faltas.
+// Con plan Pro, en su lugar va el dashboard completo. El plan lo dice la API, que además lo controla en cada pedido.
 function PaginaResumen() {
   const { sesionPerdida } = useSesion()
   const [resumen, setResumen] = useState<ResumenDeLaSemana | null>(null)
@@ -32,6 +36,14 @@ function PaginaResumen() {
       vigente = false
     }
   }, [intento, sesionPerdida])
+
+  if (resumen?.plan === 'pro') {
+    return (
+      <Suspense fallback={<p className="panel__texto" role="status">Cargando resumen…</p>}>
+        <DashboardPro />
+      </Suspense>
+    )
+  }
 
   return (
     <section>

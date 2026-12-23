@@ -56,6 +56,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/profesionales/{id}/comision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Define la comisión de un profesional; no cambia los turnos ya completados con otra (plan Pro) */
+        put: operations["guardarComision"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/lookbook": {
         parameters: {
             query?: never;
@@ -862,6 +879,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ingresos, turnos, profesionales, servicios y demanda de un período (plan Pro) */
+        get: operations["verDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dashboard/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El mismo período, como CSV para Excel (plan Pro) */
+        get: operations["descargarDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/clientes": {
         parameters: {
             query?: never;
@@ -980,6 +1031,9 @@ export interface components {
             /** @example 2026-11-17T10:00 */
             inicio: string;
             clienteNombre: string | null;
+        };
+        ComisionRequest: {
+            porcentaje: number | null;
         };
         RevistaRequest: {
             activo: boolean;
@@ -1493,6 +1547,8 @@ export interface components {
             baseDeDatos: string;
         };
         Resumen: {
+            /** @enum {string} */
+            plan: "base" | "pro";
             /** Format: date */
             hoy: string;
             /** Format: date */
@@ -1507,6 +1563,105 @@ export interface components {
             ingresosSemana: number;
             /** Format: int32 */
             faltasSemana: number;
+        };
+        ClientesDelPeriodo: {
+            /** Format: int32 */
+            nuevos: number;
+            /** Format: int32 */
+            recurrentes: number;
+        };
+        ComparacionDelDashboard: {
+            /** Format: date */
+            desde: string;
+            /** Format: date */
+            hasta: string;
+            actual: components["schemas"]["TotalesDelDashboard"];
+            anterior: components["schemas"]["TotalesDelDashboard"];
+        };
+        Dashboard: {
+            /** Format: date */
+            hoy: string;
+            /** Format: date */
+            desde: string;
+            /** Format: date */
+            hasta: string;
+            totales: components["schemas"]["TotalesDelDashboard"];
+            comparacion: components["schemas"]["ComparacionDelDashboard"];
+            clientes: components["schemas"]["ClientesDelPeriodo"];
+            /** @enum {string} */
+            agrupacion: "dia" | "semana";
+            grafico: components["schemas"]["PuntoDelGrafico"][];
+            servicios: components["schemas"]["ServicioDelRanking"][];
+            profesionales: components["schemas"]["RendimientoProfesional"][];
+            demanda: components["schemas"]["HoraDemandada"][];
+        };
+        HoraDemandada: {
+            /** Format: int32 */
+            diaSemana: number;
+            /** Format: int32 */
+            hora: number;
+            /** Format: int32 */
+            turnos: number;
+        };
+        PuntoDelGrafico: {
+            /** Format: date */
+            dia: string;
+            /** Format: int32 */
+            turnos: number;
+            /** Format: int64 */
+            ingresosCompletados: number;
+            /** Format: int64 */
+            ingresosPendientes: number;
+        };
+        RendimientoProfesional: {
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            activo: boolean;
+            /** Format: int32 */
+            turnos: number;
+            /** Format: int32 */
+            realizados: number;
+            /** Format: int32 */
+            ausentes: number;
+            /** Format: int64 */
+            facturado: number;
+            comisionPct: number | null;
+            /** Format: int64 */
+            comision: number | null;
+        };
+        ServicioDelRanking: {
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            /** Format: int32 */
+            cantidad: number;
+            /** Format: int64 */
+            facturado: number;
+        };
+        TotalesDelDashboard: {
+            /** Format: int64 */
+            ingresosCompletados: number;
+            /** Format: int64 */
+            ingresosEstimados: number;
+            /** Format: int64 */
+            perdidoPorAusencias: number;
+            /** Format: int32 */
+            turnos: number;
+            /** Format: int32 */
+            completados: number;
+            /** Format: int32 */
+            ausentes: number;
+            /** Format: int32 */
+            sinMarcar: number;
+            /** Format: int32 */
+            cancelados: number;
+            /** Format: double */
+            ausentismo: number | null;
+            /** Format: double */
+            cancelacion: number | null;
+            /** Format: int64 */
+            ticketPromedio: number | null;
         };
         ClienteConHistorial: {
             cliente: components["schemas"]["ClienteAdmin"];
@@ -1629,6 +1784,30 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["HorarioGuardado"];
                 };
+            };
+        };
+    };
+    guardarComision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2895,6 +3074,55 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TurnoFuturo"][];
+                };
+            };
+        };
+    };
+    verDashboard: {
+        parameters: {
+            query?: {
+                /** @description hoy, semana, mes, mes-pasado o personalizado (con desde y hasta) */
+                periodo?: string;
+                desde?: string;
+                hasta?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Dashboard"];
+                };
+            };
+        };
+    };
+    descargarDashboard: {
+        parameters: {
+            query?: {
+                periodo?: string;
+                desde?: string;
+                hasta?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };

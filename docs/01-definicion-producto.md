@@ -97,7 +97,7 @@ Estilo minimalista: fondo claro, una sola tipografía, fotos grandes, el color d
 | Horarios y bloqueos | Horario semanal con pausas (por ejemplo cerrado de 13 a 16), feriados, vacaciones y bloqueos puntuales ("el jueves salgo a las 18").                    |
 | Clientes            | Lista con teléfono, cantidad de visitas, faltas y última visita.                                                                                        |
 | Configuración       | Datos del local, fotos, logo, colores, redes, alias/CBU, link de reseña de Google, reglas de turnos (sección 3.3) y textos de los mensajes.             |
-| Resumen             | Turnos de hoy y de la semana, ingresos estimados y faltas.                                                                                              |
+| Resumen             | **Plan Base:** turnos de hoy y de la semana, ingresos estimados y faltas. **Plan Pro:** dashboard por período con ingresos, ausentismo, ticket promedio, clientes nuevos, rendimiento y comisión por profesional, servicios y horarios más pedidos, y exportación a CSV. |
 
 Usuarios del panel: el dueño (ve todo) y, si hay varios profesionales, cada uno con su usuario que solo ve su agenda.
 

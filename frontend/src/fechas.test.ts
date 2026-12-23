@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { diasDeLaSemana, fechaLarga, lunesDe, nombreCortoDelDia, sumarDias, textoDeLaSemana } from './fechas'
+import { cantidadDeDias, diasDeLaSemana, fechaCorta, fechaLarga, lunesDe, nombreCortoDelDia, sumarDias, textoDeLaSemana, textoDelRango } from './fechas'
 
 describe('fechas', () => {
   it('suma días cruzando meses y años', () => {
@@ -29,5 +29,19 @@ describe('fechas', () => {
     expect(fechaLarga('2026-11-17')).toBe('martes 17 de noviembre')
     expect(textoDeLaSemana('2026-11-16')).toBe('16 al 22 de noviembre')
     expect(textoDeLaSemana('2026-11-30')).toBe('30 de noviembre al 6 de diciembre')
+  })
+
+  it.each([
+    ['2026-11-17', '2026-11-17', '17 de noviembre'],
+    ['2026-11-01', '2026-11-30', '1 al 30 de noviembre'],
+    ['2026-10-28', '2026-11-03', '28 de octubre al 3 de noviembre'],
+    ['2026-12-20', '2027-01-05', '20 de diciembre de 2026 al 5 de enero de 2027'],
+  ])('el rango del %s al %s se lee "%s"', (desde, hasta, texto) => {
+    expect(textoDelRango(desde, hasta)).toBe(texto)
+  })
+
+  it('fecha corta y cantidad de días, contando los dos extremos', () => {
+    expect(fechaCorta('2026-11-03')).toBe('3/11')
+    expect(cantidadDeDias('2026-11-01', '2026-11-30')).toBe(30)
   })
 })

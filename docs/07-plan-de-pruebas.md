@@ -501,6 +501,52 @@ Quedan solo con tests automáticos: la IP real detrás del proxy, que no se pued
 | CP-E9-07 | End-to-end en tu máquina | Docker Desktop abierto | 1. Los tres comandos de e2e del README | `5 passed` | Se cumplió lo esperado. (La primera vez falló el test de cancelar: reservaba la primera hora libre, a menos de 3 h, y ya no se podía cancelar. El test dependía de la hora; se arregló en b10f055 y se repitió: 5 passed.) | Paso | 2026/12/19 |
 | CP-E9-08 | Carga en tu máquina | Docker Desktop abierto | 1. Levantar la app de e2e 2. El comando de k6 del README 3. `down -v` | Todos los umbrales con ✓ | Se cumplió lo esperado. (La primera vez el p95 de las reservas dio 2,03 s: la primera reserva de la app recién levantada tardaba 2 s y las otras 49 esperaban detrás. Se agregó una reserva de calentamiento antes de medir en 09c52b1 y se repitió: p95 de 104 ms.) | Paso | 2026/12/19 |
 
+## Etapa 12 · Dashboard Pro
+
+**Precondiciones comunes:** base, API y front levantados, con los turnos de ejemplo cargados (se cargan solos al arrancar la API). Admin es `admin@demo.com` y Bruno, `bruno@demo.com`.
+
+Quedan solo con tests automáticos: el corte del día en hora del local, la comparación por días transcurridos (HU-48 CA3), que un turno con dos servicios cuente una vez, que un reprogramado no sea cancelación, el aislamiento entre locales y las fórmulas en el CSV (HU-50 CA3).
+
+| ID | Qué se prueba | Precondiciones | Pasos | Resultado esperado | Resultado real | Estado | Fecha |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CP-HU48-01 | Los períodos (CA1) | Admin | 1. Resumen 2. Tocar cada período 3. Personalizado: del 1 al 10 del mes pasado → Ver | Arranca en "Este mes"; el texto dice los días que se ven y todo cambia junto | | | |
+| CP-HU48-02 | Rango al revés (CA1) | Admin | 1. Personalizado, con "Hasta" anterior a "Desde" → Ver | Avisa que el último día tiene que ser igual o posterior; los números no cambian | | | |
+| CP-HU48-03 | Los números coinciden con la base (CA2) | Admin | 1. Resumen → Este mes 2. Correr C20 | Ingresos completados y estimados, turnos y ausentes iguales a C20 | | | |
+| CP-HU48-04 | Turnos sin marcar (CA4) | Admin, con el aviso a la vista | 1. Anotar cuántos dice 2. "Ir a la agenda" → un turno pasado sin marcar → "Vino" 3. Volver a Resumen | El aviso baja en uno y los ingresos completados suben lo que vale ese turno | | | |
+| CP-HU48-05 | Gráfico por día y por semana (CA5) | Admin | 1. Este mes: pasar por una barra 2. Tocar "Turnos" 3. Personalizado: los últimos 75 días → Ver 4. "Ver los datos en una tabla" | La barra muestra su día y sus números; el rango largo va por semana; la tabla tiene los mismos datos | | | |
+| CP-HU48-06 | Se ve bien en el celular | Admin, Chrome | 1. F12 → Ctrl+Shift+M → "iPhone SE" 2. Recorrer el dashboard | La página no desborda a lo ancho; la tabla de profesionales se desliza | | | |
+| CP-HU49-01 | Definir una comisión (CA1, CA2) | Admin, Ana sin comisión | 1. Este mes → comisión de Ana → `40,5` → Guardar | "A pagar" pasa a ser el 40,5 % de lo facturado | | | |
+| CP-HU49-02 | Lo cerrado no cambia (CA3) | Admin, Bruno con 45 % | 1. Anotar "A pagar" de Bruno 2. Cambiar su comisión a `50` | Muestra 50 % y "A pagar" sigue igual | | | |
+| CP-HU50-01 | Abrir el CSV en Excel (CA1, CA2) | Admin | 1. Mes pasado → "Exportar CSV" 2. Abrirlo en Excel | Cada dato en su columna, acentos bien y los mismos números que la pantalla | | | |
+| CP-HU51-01 | Plan Base (CA1, CA2) | Admin | 1. Correr S30 2. Recargar Resumen 3. Correr C21 en la consola 4. Correr S31 | Se ven solo las cuatro tarjetas; C21 devuelve 403 y `PLAN_INSUFICIENTE` | | | |
+| CP-HU51-02 | Un profesional no entra (CA3) | Bruno | 1. Abrir `demo.localhost:5173/admin/resumen` | "No tenés permiso para ver esto" | | | |
+
+### Comandos de la Etapa 12 (desde `C:\dev\slotly-java`)
+
+**C20** · Ingresos, turnos y ausentes de este mes en demo, en hora del local:
+
+```bash
+docker compose exec db psql -U slotly -d slotly -c "WITH m AS (SELECT date_trunc('month', now() AT TIME ZONE 'America/Argentina/Buenos_Aires') AS desde), t AS (SELECT t.estado, (SELECT coalesce(sum(precio), 0) FROM turno_servicio ts WHERE ts.turno_id = t.id) AS total FROM turno t, m WHERE t.local_id = (SELECT id FROM local WHERE subdominio = 'demo') AND t.tipo <> 'bloqueo' AND t.estado IN ('confirmado', 'completado', 'ausente') AND t.inicio AT TIME ZONE 'America/Argentina/Buenos_Aires' >= m.desde AND t.inicio AT TIME ZONE 'America/Argentina/Buenos_Aires' < m.desde + interval '1 month') SELECT coalesce(sum(total) FILTER (WHERE estado = 'completado'), 0) AS completados, coalesce(sum(total) FILTER (WHERE estado <> 'ausente'), 0) AS estimados, count(*) AS turnos, count(*) FILTER (WHERE estado = 'ausente') AS ausentes FROM t;"
+```
+
+**C21** · Pide el dashboard directo a la API (consola del navegador):
+
+```js
+fetch('/api/admin/dashboard').then(async r => [r.status, (await r.json()).codigo])
+```
+
+**S30** · Pasa demo al plan Base:
+
+```bash
+docker compose exec db psql -U slotly -d slotly -c "UPDATE local SET plan = 'base' WHERE subdominio = 'demo';"
+```
+
+**S31** · Vuelve demo al plan Pro:
+
+```bash
+docker compose exec db psql -U slotly -d slotly -c "UPDATE local SET plan = 'pro' WHERE subdominio = 'demo';"
+```
+
 ## Smoke test (versión Etapa 9, ~20 minutos)
 
 1. `docker compose up -d`, API y front levantados sin errores en las terminales.

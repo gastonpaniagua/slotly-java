@@ -1,0 +1,397 @@
+/* Dashboard Pro: mismas tarjetas, bordes y tipografía que el resto del panel, en negro y grises. */
+
+.dash-filtro__opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.dash-opcion {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+
+.dash-opcion:hover {
+  border-color: var(--color-border-hover);
+}
+
+.dash-opcion[aria-pressed="true"] {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-surface);
+}
+
+.dash-filtro__rango {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.dash-filtro__rango label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--fs-small);
+}
+
+.dash-error {
+  flex-basis: 100%;
+  font-size: var(--fs-small);
+  color: var(--color-danger);
+}
+
+.dash-contenido {
+  margin-top: var(--space-3);
+  transition: opacity .15s ease;
+}
+
+.dash-contenido[aria-busy="true"] {
+  opacity: .5;
+}
+
+.dash-aviso {
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  font-size: var(--fs-small);
+}
+
+.dash-tarjetas {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.dash-tarjetas .dash-tarjetas__detalle {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--fw-regular);
+  color: var(--color-text-soft);
+}
+
+.dash-tarjetas__detalle strong {
+  font-weight: var(--fw-semibold);
+  color: var(--color-text);
+}
+
+.dash-bloque {
+  min-width: 0;
+  margin-top: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.dash-bloque__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.dash-bloque__titulo {
+  font-size: var(--fs-body-lg);
+  line-height: var(--lh-body-lg);
+  font-weight: var(--fw-semibold);
+}
+
+.dash-vacio {
+  margin-top: var(--space-3);
+  color: var(--color-text-soft);
+}
+
+.dash-columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  column-gap: var(--space-4);
+}
+
+/* En el celular, las tarjetas de a dos: ocho en una columna harían muy larga la página. */
+@media (max-width: 480px) {
+  .dash-tarjetas {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+  }
+
+  .dash-tarjetas .resumen-semana__dato {
+    padding: var(--space-3);
+  }
+
+  .dash-tarjetas dd:not(.dash-tarjetas__detalle) {
+    font-size: var(--fs-h2);
+    line-height: var(--lh-h2);
+  }
+}
+
+/* Gráfico */
+.dash-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  min-height: var(--lh-small);
+  margin-top: var(--space-3);
+  font-size: var(--fs-small);
+  color: var(--color-text-soft);
+}
+
+.dash-leyenda__dia {
+  color: var(--color-text);
+}
+
+.dash-leyenda__dia::first-letter {
+  text-transform: uppercase;
+}
+
+.dash-clave {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--space-2);
+  border-radius: 2px;
+}
+
+.dash-clave--lleno {
+  background: var(--color-text);
+}
+
+.dash-clave--pendiente {
+  background: var(--color-border-hover);
+}
+
+.dash-grafico {
+  margin-top: var(--space-5);
+  padding-left: 56px;
+}
+
+.dash-grafico__area {
+  position: relative;
+  height: 200px;
+}
+
+.dash-grafico__marca {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.dash-grafico__marca span {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  padding-right: var(--space-2);
+  transform: translateY(-50%);
+  font-size: var(--fs-badge);
+  line-height: var(--lh-badge);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+.dash-grafico__barras {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.dash-grafico__columna {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 1px;
+}
+
+.dash-grafico__columna[data-senalada] {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+
+.dash-barra {
+  width: 100%;
+  max-width: 24px;
+  background: var(--color-text);
+}
+
+.dash-barra:first-child {
+  border-radius: 4px 4px 0 0;
+}
+
+.dash-barra--pendiente {
+  background: var(--color-border-hover);
+}
+
+.dash-grafico__fechas {
+  display: flex;
+  height: 20px;
+  margin-top: var(--space-2);
+  font-size: var(--fs-badge);
+  line-height: var(--lh-badge);
+  color: var(--color-text-muted);
+}
+
+.dash-grafico__fechas > span {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+}
+
+/* La fecha es más ancha que su barra: que se salga de la columna en vez de cortarse. */
+.dash-grafico__fechas > span > span {
+  flex: none;
+  white-space: nowrap;
+}
+
+.dash-detalle {
+  margin-top: var(--space-3);
+  font-size: var(--fs-small);
+}
+
+.dash-detalle summary {
+  width: fit-content;
+  padding: var(--space-2) 0;
+  color: var(--color-text-soft);
+  cursor: pointer;
+}
+
+/* Tablas */
+.dash-tabla__marco {
+  overflow-x: auto;
+  margin: var(--space-3) 0;
+}
+
+.dash-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-tabla :is(th, td) {
+  padding: var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.dash-tabla :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.dash-tabla :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.dash-tabla thead th {
+  font-weight: var(--fw-regular);
+  color: var(--color-text-soft);
+}
+
+.dash-tabla :is(tbody, tfoot) th {
+  font-weight: var(--fw-medium);
+}
+
+.dash-tabla tfoot :is(th, td) {
+  border-bottom: 0;
+  font-weight: var(--fw-semibold);
+}
+
+.dash-comision {
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-hover);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.dash-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.dash-editor input {
+  width: 72px;
+  text-align: right;
+}
+
+/* Ranking */
+.dash-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-ranking__fila {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.dash-ranking__pista {
+  height: 8px;
+  margin: var(--space-1) 0;
+  border-radius: 0 4px 4px 0;
+  background: var(--color-surface-muted);
+}
+
+.dash-ranking__pista div {
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--color-text);
+}
+
+/* Mapa de demanda: del blanco al negro en saltos que dejan leer el número (sin grises medios). */
+.dash-mapa {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  table-layout: fixed;
+  font-size: var(--fs-badge);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.dash-mapa th {
+  padding: 0;
+  font-weight: var(--fw-regular);
+  color: var(--color-text-soft);
+}
+
+.dash-mapa td {
+  height: 28px;
+  padding: 0;
+  border-radius: 4px;
+  background: var(--color-surface-muted);
+}
+
+.dash-mapa td[data-nivel="1"] { background: color-mix(in srgb, var(--color-text) 12%, var(--color-surface)); }
+.dash-mapa td[data-nivel="2"] { background: color-mix(in srgb, var(--color-text) 24%, var(--color-surface)); }
+.dash-mapa td[data-nivel="3"] { background: color-mix(in srgb, var(--color-text) 38%, var(--color-surface)); }
+.dash-mapa td[data-nivel="4"] { background: color-mix(in srgb, var(--color-text) 75%, var(--color-surface)); color: var(--color-surface); }
+.dash-mapa td[data-nivel="5"] { background: var(--color-text); color: var(--color-surface); }

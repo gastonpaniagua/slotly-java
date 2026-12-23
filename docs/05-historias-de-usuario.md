@@ -62,10 +62,16 @@ Contrato del trabajo de la v1. Sale de los docs 01 a 04 y de las decisiones del 
 | HU-45 | Subir las fotos de los trabajos                   | admin               | Debería   | M      | 10    | Pendiente |
 | HU-46 | Configurar la revista                             | admin               | Debería   | M      | 10    | Pendiente |
 | HU-47 | Que la revista no me frene                        | cliente             | Debería   | S      | 10    | Pendiente |
+| HU-48 | Ver cómo viene el local en un período             | admin               | Debería   | L      | 12    | En curso  |
+| HU-49 | Saber cuánto rindió cada profesional              | admin               | Debería   | M      | 12    | En curso  |
+| HU-50 | Exportar el período a CSV                         | admin               | Debería   | S      | 12    | En curso  |
+| HU-51 | Ver el resumen según el plan                      | Slotly              | Debería   | S      | 12    | En curso  |
 
 La Etapa 9 (calidad, observabilidad y cierre) no agrega historias nuevas: cubre HU-03 CA6 y refuerza la cobertura de las anteriores (e2e, carga, logs, deploy).
 
 La Etapa 10 (Lookbook) es la primera de la v1.1: suma HU-40 a HU-47 (pedido del 2026-12-19).
+
+La Etapa 11 (rediseño de la home) se descartó el 2026-12-21 y no dejó historias. La Etapa 12 (Dashboard Pro) suma HU-48 a HU-51 (pedido del 2026-12-23).
 
 ---
 
@@ -657,6 +663,51 @@ Prioridad: Debería · Tamaño: S · Etapa: 10 · Estado: Pendiente
 
 ---
 
+## Etapa 12 · Dashboard Pro (v1.1)
+
+Pedido del 2026-12-23. Amplía el resumen de HU-33 para los locales con plan Pro (D15) y cubre parte de PD-03. Con tests automáticos en `DashboardTest`, `PeriodoTest`, `DashboardCsvTest` y `DashboardPro.test.tsx`; faltan los casos manuales (CP-HU48-01 a CP-HU51-02).
+
+### HU-48 · Ver cómo viene el local en un período
+
+Como **admin** de un local Pro quiero ver los números del período que elija para saber cómo viene el negocio.
+Prioridad: Debería · Tamaño: L · Etapa: 12 · Estado: En curso
+
+- **CA1.** Dado el dashboard, cuando elijo Hoy, Esta semana, Este mes, Mes pasado o un rango propio de hasta 366 días, entonces todo lo que veo corresponde a esos días, en hora del local. Un rango al revés o más largo avisa y no se pide.
+- **CA2.** Dados los turnos del período, cuando miro las tarjetas, entonces veo ingresos completados y estimados por separado, turnos, ticket promedio, ausentismo, plata perdida por ausencias, cancelaciones y clientes nuevos. Sin datos para un porcentaje o promedio, veo "—".
+- **CA3.** Dado un período en curso, cuando miro el cambio contra el anterior, entonces se comparan los mismos días transcurridos: el 10 de diciembre, contra el 1 al 10 de noviembre.
+- **CA4.** Dados turnos terminados que nadie marcó, cuando abro el dashboard, entonces me avisa cuántos son, con un link a la agenda.
+- **CA5.** Dado el gráfico, cuando elijo ingresos o turnos, entonces lo veo por día, o por semana si el rango supera los 62 días, y puedo leer los mismos datos en una tabla.
+- **CA6.** Dados los turnos no cancelados, cuando miro el final de la página, entonces veo los 5 servicios más pedidos y en qué días y horas empiezan más turnos.
+
+### HU-49 · Saber cuánto rindió cada profesional y su comisión
+
+Como **admin** de un local Pro quiero ver cuánto facturó cada profesional y cuánto le corresponde.
+Prioridad: Debería · Tamaño: M · Etapa: 12 · Estado: En curso
+
+- **CA1.** Dado el período, cuando miro la tabla, entonces veo por profesional sus turnos realizados, los que no vinieron, lo facturado, su comisión y cuánto pagarle. Uno dado de baja aparece solo si tuvo turnos en el período.
+- **CA2.** Dado un profesional, cuando toco su porcentaje y lo cambio (0 a 100, hasta dos decimales, o vacío para dejarlo sin definir), entonces los números se actualizan.
+- **CA3.** Dado un turno marcado como "vino" con una comisión, cuando después cambio el porcentaje, entonces ese turno conserva el que tenía.
+
+### HU-50 · Exportar el período
+
+Como **admin** de un local Pro quiero bajar los números para mandárselos a mi contador o guardarlos.
+Prioridad: Debería · Tamaño: S · Etapa: 12 · Estado: En curso
+
+- **CA1.** Dado un período, cuando toco "Exportar CSV", entonces se baja un archivo con los mismos números que veo y el local y las fechas en el nombre.
+- **CA2.** Dado ese archivo, cuando lo abro en Excel en español, entonces las columnas y los acentos se ven bien.
+- **CA3.** Dado un nombre que empieza con `=`, `+`, `-` o `@`, cuando lo exporto, entonces Excel lo toma como texto y no como fórmula.
+
+### HU-51 · Ver el resumen según el plan
+
+Como **Slotly** quiero que el dashboard sea del plan Pro para poder ofrecerlo como extra.
+Prioridad: Debería · Tamaño: S · Etapa: 12 · Estado: En curso
+
+- **CA1.** Dado un local con plan Base, cuando su admin abre Resumen, entonces ve las cuatro tarjetas de HU-33.
+- **CA2.** Dado un local con plan Base, cuando alguien pide el dashboard, el CSV o cambiar una comisión directo a la API, entonces recibe 403 `PLAN_INSUFICIENTE`.
+- **CA3.** Dado un profesional, cuando pide el dashboard, entonces recibe 403, aunque su local sea Pro.
+
+---
+
 ## Para después (fuera de la v1)
 
 No se implementan. Quedan anotadas para no perderlas.
@@ -665,7 +716,7 @@ No se implementan. Quedan anotadas para no perderlas.
 | ----- | ------------------------------------------------------------------- | ----------------------------- |
 | PD-01 | Lista de espera                                                     | Doc 01 §1.3                   |
 | PD-02 | Fidelización ("10.º corte con descuento")                           | Doc 01 §1.3                   |
-| PD-03 | Estadísticas avanzadas                                              | Doc 01 §1.3                   |
+| PD-03 | Estadísticas avanzadas (en parte en la Etapa 12: HU-48 a HU-51)      | Doc 01 §1.3                   |
 | PD-04 | Cupones y promociones                                               | Doc 01 §1.3                   |
 | PD-05 | App instalable y notificaciones push                                | Doc 01 §1.3, doc 02 §2        |
 | PD-06 | Mercado Pago: cobro, seña y apartado hasta que entra el pago        | Doc 01 §1.2 (extra pago)      |

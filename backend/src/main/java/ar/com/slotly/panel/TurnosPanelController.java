@@ -203,7 +203,15 @@ class TurnosPanelController {
         if (yaMarcado && !LocalDate.ofInstant(inicio, zona).equals(LocalDate.ofInstant(ahora, zona))) {
             throw new SlotlyException(HttpStatus.BAD_REQUEST, "VALIDACION", "Solo se puede corregir el mismo día del turno.");
         }
-        jdbc.update("UPDATE turno SET estado = ? WHERE id = ?", pedido.vino() ? "completado" : "ausente", id);
+        // Con "vino" se copia la comisión vigente del profesional, como el precio (V16): si después cambia, este turno no.
+        // Volver a marcar "vino" conserva la que ya tenía; con "no vino" no hay nada que cobrar.
+        jdbc.update("""
+                UPDATE turno SET estado = ?,
+                                 comision_pct = CASE WHEN ? THEN coalesce(turno.comision_pct,
+                                     (SELECT p.comision_pct FROM profesional p
+                                      WHERE p.local_id = turno.local_id AND p.id = turno.profesional_id)) END
+                WHERE id = ?
+                """, pedido.vino() ? "completado" : "ausente", pedido.vino(), id);
         return new TurnoGuardado(id);
     }
 

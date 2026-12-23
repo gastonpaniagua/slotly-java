@@ -25,6 +25,7 @@ erDiagram
         string subdominio UK
         string zona_horaria
         boolean activo
+        enum plan "base, pro (lo define Slotly)"
         string marca "descripcion, logo_url, color_acento"
         string contacto "whatsapp, instagram, tiktok, facebook (todos opcionales; de las redes se guarda el usuario, no la URL)"
         string ubicacion "direccion, ciudad, latitud, longitud"
@@ -51,6 +52,7 @@ erDiagram
         string telefono_whatsapp
         int orden
         boolean activo
+        decimal comision_pct "0 a 100; null sin definir"
     }
     CLIENTE {
         uuid id PK
@@ -78,6 +80,7 @@ erDiagram
         string nota
         string motivo "texto de un bloqueo"
         uuid reprogramado_de_id FK
+        decimal comision_pct "copiada al marcar vino"
     }
     TURNO_SERVICIO {
         uuid turno_id PK, FK
@@ -141,6 +144,10 @@ erDiagram
 - **Estilo copiado en el turno (Etapa 10):** el nombre del estilo se conserva siempre. La foto, si el trabajo se borró, se conserva hasta que pasa el turno; un trabajo diario limpia la referencia y borra la imagen si nadie más la usa. (2026-12-19)
 - **Fotos del Lookbook (Etapa 10):** las de la demo son archivos estáticos del front, con la URL en `trabajo_foto`; las de los locales reales van a la tabla `imagen` (D10, D13). (2026-12-19)
 - **Fondo de portada (V15, 2026-12-22):** `local.fondo_portada` es `color` (por defecto) o `foto`, y `local.fondo_foto_url` guarda la foto, distinta de la tapa de la revista. Un CHECK impide elegir `foto` sin una foto cargada. Al volver a `color` la foto se conserva; al quitarla o reemplazarla se borra si nadie más la usa. La API rechaza una foto que no sea de ese local.
+- **Plan del local (V16, 2026-12-23):** `local.plan` es `base` (por defecto) o `pro`. Lo cambia Slotly por SQL; el dueño no puede desde su panel (D15).
+- **Comisión (V16, 2026-12-23):** `profesional.comision_pct` es el porcentaje actual; null es "sin definir", que no es lo mismo que 0. Al marcar "vino" se copia a `turno.comision_pct`, igual que el precio en `turno_servicio`: cambiarla después no toca ese turno. Con "no vino" queda en null. Los turnos completados antes de definirla no tienen copia y usan la actual.
+- **Cuentas del dashboard:** no se guardan, se calculan de los turnos en cada pedido. Completado es lo marcado como "vino"; estimado suma los confirmados. El ausentismo es ausentes sobre completados más ausentes, sin contar los que nadie marcó. Un turno reprogramado no cuenta como cancelación. Los clientes nuevos y recurrentes son solo los que tienen teléfono, porque sin él cada turno manual crea un cliente.
+- **Índices (V16):** `turno_local_inicio` (los turnos de un local entre dos fechas), `turno_cliente_inicio` (si un cliente ya venía) y `turno_reprogramado_de` (qué turno reemplazó a otro).
 - **Fechas:** los turnos se guardan en UTC (`timestamptz`, `Instant` en Java) y los horarios de trabajo en hora del local. Todo se muestra en hora del local, con la zona fija del local (`America/Argentina/Buenos_Aires`).
 
 ## Tablas que se agregan en su etapa
@@ -163,5 +170,7 @@ En la Etapa 10, `turno` suma `trabajo_id` (el trabajo elegido en "Quiero este co
 ## Datos de demostración
 
 Local `demo` (zona `America/Argentina/Buenos_Aires`): 4 servicios activos y 1 oculto, 2 profesionales (Ana y Bruno), horario de martes a sábado de 10 a 13 y de 16 a 20, intervalo de 15 minutos, anticipación mínima 1 h, tope 30 días. Un segundo local, `otra`, sirve para probar el aislamiento entre locales.
+
+Dashboard Pro: `demo` tiene plan `pro` y `otra`, `base`. `R__turnos_demo.sql` carga 24 clientes ficticios y unos 300 turnos de los 75 días anteriores a la fecha en que corre; ninguno futuro, para no ocupar horarios. Bruno tiene 45 % de comisión y Ana, sin definir.
 
 Lookbook (Etapa 10): el local `demo` tiene la revista activa con 8 trabajos marcados como `demo` y el cartel "Contenido ilustrativo". Van en un script repetible aparte, `R__lookbook_demo.sql`, para no cambiar el checksum de `R__datos_demo.sql`.
