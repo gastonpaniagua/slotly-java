@@ -113,7 +113,7 @@ La demo publicada es una sola app: la imagen del [`Dockerfile`](Dockerfile) trae
 4. En "Advanced": **Health Check Path** `/api/health`. Si ofrece "Auto-Deploy: After CI Checks Pass", elegirlo (así no se publica un commit con el CI en rojo).
 5. "Create Web Service". El primer deploy tarda unos minutos (arma la imagen) y termina con "Your service is live". Las migraciones y los datos de demo se cargan solos al arrancar.
 
-**Para probarla:** la dirección de Render abre la web de "Barbería Demo"; el panel está en `/ingresar` con los usuarios de la demo (tabla de arriba) y la documentación de la API en `/swagger-ui.html`. Los mensajes al cliente salen por el envío simulado (se ven en los logs de Render); para que "Mis turnos" se pueda probar sin WhatsApp, en la demo la pantalla del código lo muestra.
+**Para probarla:** la dirección de Render abre la web de "Barbería Demo"; el panel está en `/ingresar` con los usuarios de la demo (tabla de arriba) y la documentación de la API en `/swagger-ui.html`. Los mensajes al cliente salen por el envío simulado (en los logs de Render queda solo un aviso, sin el texto ni el teléfono completo); para que "Mis turnos" se pueda probar sin WhatsApp, en la demo la pantalla del código lo muestra.
 
 **Límites del plan gratis:**
 

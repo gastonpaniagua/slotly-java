@@ -52,6 +52,11 @@ public final class Telefonos {
         return Optional.empty();
     }
 
+    // Para los logs de producción: solo las últimas 3 cifras (+5491123456789 → …789).
+    public static String ocultar(String telefono) {
+        return "…" + telefono.substring(Math.max(0, telefono.length() - 3));
+    }
+
     private static boolean esCelular(PhoneNumber numero) {
         PhoneNumberType tipo = UTIL.getNumberType(numero);
         return tipo == PhoneNumberType.MOBILE || tipo == PhoneNumberType.FIXED_LINE_OR_MOBILE;
