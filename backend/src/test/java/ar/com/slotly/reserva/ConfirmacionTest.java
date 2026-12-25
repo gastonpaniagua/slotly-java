@@ -121,6 +121,22 @@ class ConfirmacionTest {
     }
 
     @Test
+    @DisplayName("Seguridad: reservar con el teléfono de otro cliente no le cambia el nombre ni el mail")
+    void noPisaLosDatosDeUnClienteQueYaExiste() throws Exception {
+        confirmar(demo, apartar(demo, "10:00", demo.corte()), CELULAR, "efectivo").andExpect(status().isOk());
+
+        Apartado ajeno = apartar(demo, "11:00", demo.corte());
+        enviar(demo, "/api/publico/apartados/" + ajeno.id() + "/confirmar", """
+                {"token": "%s", "nombre": "Otra persona", "telefono": "%s", "email": "otra@mail.com",
+                 "formaPago": "efectivo", "consentimiento": true}
+                """.formatted(ajeno.token(), CELULAR)).andExpect(status().isOk());
+
+        Map<String, Object> cliente = jdbc.queryForMap("SELECT nombre, email FROM cliente");
+        assertThat(cliente.get("nombre")).isEqualTo("Lucía");
+        assertThat(cliente.get("email")).isEqualTo("lucia@mail.com");
+    }
+
+    @Test
     @DisplayName("HU-10 CA2 y CA4: datos inválidos o sin consentimiento responden 400 con el error de cada campo")
     void datosInvalidos() throws Exception {
         Apartado apartado = apartar(demo, "10:00", demo.corte());

@@ -124,8 +124,9 @@ public class ConfirmacionService {
         }
     }
 
-    // El cliente se identifica por el teléfono normalizado dentro del local (HU-10 CA3). Si ya existe, se actualizan
-    // su nombre, su mail (si dejó uno) y la fecha del consentimiento; la fila queda bloqueada hasta el final.
+    // El cliente se identifica por el teléfono normalizado dentro del local (HU-10 CA3). Si ya existe, solo se actualiza
+    // la fecha del consentimiento: el teléfono no se verifica al reservar, así que quien lo escribe puede no ser su
+    // dueño y no puede cambiarle el nombre ni el mail. La fila queda bloqueada hasta el final.
     private UUID guardarCliente(Local local, DatosDelCliente datos, Instant ahora) {
         String telefono = Telefonos.normalizar(datos.telefono())
                 .orElseThrow(() -> new IllegalStateException("El teléfono ya fue validado"));
@@ -134,9 +135,7 @@ public class ConfirmacionService {
                 INSERT INTO cliente (local_id, nombre, telefono, email, consentimiento_en)
                 VALUES (?, ?, ?, ?, ?)
                 ON CONFLICT (local_id, telefono) DO UPDATE
-                    SET nombre = EXCLUDED.nombre,
-                        email = COALESCE(EXCLUDED.email, cliente.email),
-                        consentimiento_en = EXCLUDED.consentimiento_en
+                    SET consentimiento_en = EXCLUDED.consentimiento_en
                 RETURNING id
                 """, UUID.class, local.getId(), datos.nombre().trim(), telefono, email, Timestamp.from(ahora));
         jdbc.queryForList("SELECT id FROM cliente WHERE id = ? FOR UPDATE", clienteId);
