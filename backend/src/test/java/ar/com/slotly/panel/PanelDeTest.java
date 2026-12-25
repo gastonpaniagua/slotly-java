@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -17,6 +18,8 @@ import jakarta.servlet.http.Cookie;
 public final class PanelDeTest {
 
     public static final String COOKIE_SESION = "SLOTLY_SESION";
+
+    private static final AtomicInteger INGRESOS = new AtomicInteger();
 
     private PanelDeTest() {
     }
@@ -34,13 +37,20 @@ public final class PanelDeTest {
         };
     }
 
-    // Inicia sesión en el subdominio y devuelve la cookie de la sesión.
+    // Inicia sesión en el subdominio y devuelve la cookie de la sesión. Cada ingreso sale de otra IP: con el reloj fijo,
+    // los de muchos tests caen en el mismo minuto y el límite por IP los frenaría.
     public static Cookie ingresar(MockMvc mockMvc, String subdominio, String email, String password) throws Exception {
+        int numero = INGRESOS.incrementAndGet();
+        String ip = "10.9." + numero / 250 + "." + (numero % 250 + 1);
         MvcResult resultado = mockMvc.perform(post("/api/panel/ingresar")
                         .header(HttpHeaders.HOST, subdominio + ".localhost")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\": \"" + email + "\", \"password\": \"" + password + "\"}")
-                        .with(conCsrf()))
+                        .with(conCsrf())
+                        .with(pedido -> {
+                            pedido.setRemoteAddr(ip);
+                            return pedido;
+                        }))
                 .andReturn();
         return sesionDe(resultado);
     }
