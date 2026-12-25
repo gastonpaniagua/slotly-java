@@ -6,6 +6,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -49,6 +50,9 @@ class DetrasDelProxyTest {
     LimiteDePedidos limite;
 
     @Autowired
+    RelojDeTest reloj;
+
+    @Autowired
     IntentosDeIngreso intentos;
 
     @Autowired
@@ -58,6 +62,8 @@ class DetrasDelProxyTest {
 
     @BeforeEach
     void preparar() {
+        // Reloj quieto: si cambiara el minuto a mitad de un test, la cuenta del límite arrancaría de cero.
+        reloj.fijar(Instant.now());
         limite.reiniciar();
         intentos.reiniciar();
         BaseDeTest.vaciar(jdbc);
@@ -76,6 +82,32 @@ class DetrasDelProxyTest {
         assertThat(apartar("203.0.113.2")).isNotEqualTo(429);
         // Inventar una IP en el header no sirve: cuenta la última, la que agregó el proxy.
         assertThat(apartar("198.51.100.7, 203.0.113.1")).isEqualTo(429);
+    }
+
+    // Acá y no en LimitePorIpTest porque quien decodifica la ruta es Tomcat, y MockMvc no lo usa.
+    @Test
+    @DisplayName("Seguridad: escribir la ruta con caracteres codificados (%61 es una a) no saltea el límite por IP")
+    void rutaCodificada() throws Exception {
+        List<String> rutas = List.of("/api/publico/%61partados", "/api/publico/%63odigos", "/api/panel/%69ngresar");
+        for (int r = 0; r < rutas.size(); r++) {
+            String ip = "203.0.113." + (10 + r);
+            for (int i = 0; i < LimiteDePedidos.MAXIMO_POR_MINUTO; i++) {
+                // 400: el pedido llegó al controlador, que rechaza el cuerpo vacío.
+                assertThat(enviarVacio(rutas.get(r), ip)).as(rutas.get(r)).isEqualTo(400);
+            }
+            assertThat(enviarVacio(rutas.get(r), ip)).as(rutas.get(r)).isEqualTo(429);
+        }
+    }
+
+    private int enviarVacio(String ruta, String ip) throws Exception {
+        HttpRequest pedido = HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + ruta))
+                .header("Content-Type", "application/json")
+                .header("X-Forwarded-For", ip)
+                .header("Cookie", "XSRF-TOKEN=token-de-prueba")
+                .header("X-XSRF-TOKEN", "token-de-prueba")
+                .POST(HttpRequest.BodyPublishers.ofString("{}"))
+                .build();
+        return cliente.send(pedido, HttpResponse.BodyHandlers.discarding()).statusCode();
     }
 
     @Test

@@ -50,12 +50,11 @@ class LimitePorIpFilter extends OncePerRequestFilter {
     // Solo los POST de reserva (apartar y confirmar) y los de pedir y verificar códigos (HU-22): así nadie prueba
     // teléfonos o códigos en masa desde una IP. También el ingreso al panel: IntentosDeIngreso frena por mail, y esto,
     // a quien prueba muchos mails.
+    // Las rutas están solo en addUrlPatterns, que las compara ya decodificadas. No volver a mirarlas acá con
+    // getRequestURI(): viene sin decodificar, y /api/publico/%61partados se salteaba el límite.
     @Override
     protected boolean shouldNotFilter(HttpServletRequest pedido) {
-        String ruta = pedido.getRequestURI();
-        return !"POST".equals(pedido.getMethod())
-                || !(ruta.startsWith("/api/publico/apartados") || ruta.startsWith("/api/publico/codigos")
-                        || ruta.equals("/api/panel/ingresar"));
+        return !"POST".equals(pedido.getMethod());
     }
 
     @Override
