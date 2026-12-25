@@ -13,11 +13,11 @@ export function celularNuevo(): string {
   return `11 4${String(alAzar(999)).padStart(3, '0')}-${String(alAzar(9999)).padStart(4, '0')}`
 }
 
-// Un visitante con su propia IP: el proxy la manda en X-Forwarded-For, como hace Render, y la app cuenta el límite de
+// Un visitante con su propia IP: el proxy la manda en CF-Connecting-IP, como en Render, y la app cuenta el límite de
 // pedidos por IP (HU-15). Sin esto, todos los tests compartirían el límite de 10 por minuto.
 export async function visitante(browser: Browser): Promise<Page> {
   const ip = `11.${alAzar(254)}.${alAzar(254)}.${alAzar(254)}`
-  const contexto = await browser.newContext({ extraHTTPHeaders: { 'X-Forwarded-For': ip } })
+  const contexto = await browser.newContext({ extraHTTPHeaders: { 'CF-Connecting-IP': ip } })
   return contexto.newPage()
 }
 

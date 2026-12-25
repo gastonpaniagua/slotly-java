@@ -27,11 +27,14 @@ import ar.com.slotly.RelojDeTest;
 import ar.com.slotly.TestcontainersConfiguration;
 
 // La app detrás del proxy de la plataforma (Etapa 9), con lo mismo que pone el perfil prod: Tomcat de verdad (no
-// MockMvc), así se prueba cómo lee X-Forwarded-For y X-Forwarded-Proto. El test le habla desde 127.0.0.1, que Tomcat
-// toma como un proxy interno, igual que el de Render. Sin subdominio en el host: usa el local por defecto. Con
-// slotly.demo, como la demo publicada (y así comparte la app levantada con DemoPublicadaTest).
+// MockMvc), así se prueba cómo lee la IP del visitante y X-Forwarded-Proto. El test le habla desde 127.0.0.1, que Tomcat
+// toma como un proxy interno, igual que el de Render. Los headers son los de Render: adelante está Cloudflare, que pone
+// la IP del visitante en CF-Connecting-IP, y X-Forwarded-For trae además la IP de Cloudflare, que cambia.
+// Sin subdominio en el host: usa el local por defecto. Con slotly.demo, como la demo publicada (y así comparte la app
+// levantada con DemoPublicadaTest).
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "slotly.trabajos.activos=false", "server.forward-headers-strategy=native", "slotly.local-por-defecto=demo",
+        "slotly.trabajos.activos=false", "server.forward-headers-strategy=native",
+        "server.tomcat.remoteip.remote-ip-header=CF-Connecting-IP", "slotly.local-por-defecto=demo",
         "slotly.demo=true"})
 @Import({TestcontainersConfiguration.class, RelojDeTest.Config.class, CodigosEnviadosDeTest.Config.class,
         MensajesEnviadosDeTest.Config.class})
@@ -59,6 +62,7 @@ class DetrasDelProxyTest {
     PasswordEncoder encoder;
 
     final HttpClient cliente = HttpClient.newHttpClient();
+    int pedidos;
 
     @BeforeEach
     void preparar() {
@@ -71,7 +75,7 @@ class DetrasDelProxyTest {
     }
 
     @Test
-    @DisplayName("HU-15: el límite de pedidos cuenta por la IP real del visitante, la que agrega el proxy")
+    @DisplayName("HU-15: el límite de pedidos cuenta por la IP real del visitante, aunque cambie la de Cloudflare")
     void limitePorLaIpReal() throws Exception {
         for (int i = 0; i < LimiteDePedidos.MAXIMO_POR_MINUTO; i++) {
             assertThat(apartar("203.0.113.1")).isNotEqualTo(429);
@@ -80,8 +84,8 @@ class DetrasDelProxyTest {
         assertThat(apartar("203.0.113.1")).isEqualTo(429);
         // Otro visitante detrás del mismo proxy no queda frenado.
         assertThat(apartar("203.0.113.2")).isNotEqualTo(429);
-        // Inventar una IP en el header no sirve: cuenta la última, la que agregó el proxy.
-        assertThat(apartar("198.51.100.7, 203.0.113.1")).isEqualTo(429);
+        // Inventar una IP en X-Forwarded-For no sirve: cuenta la que puso Cloudflare.
+        assertThat(enviar("/api/publico/apartados", "203.0.113.1", "198.51.100.7, ")).isEqualTo(429);
     }
 
     // Acá y no en LimitePorIpTest porque quien decodifica la ruta es Tomcat, y MockMvc no lo usa.
@@ -100,9 +104,16 @@ class DetrasDelProxyTest {
     }
 
     private int enviarVacio(String ruta, String ip) throws Exception {
+        return enviar(ruta, ip, "");
+    }
+
+    // "inventado" es lo que el visitante mandó por su cuenta en X-Forwarded-For: los proxies agregan lo suyo atrás.
+    private int enviar(String ruta, String ip, String inventado) throws Exception {
+        String ipDeCloudflare = "172.71.0." + (++pedidos);
         HttpRequest pedido = HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + ruta))
                 .header("Content-Type", "application/json")
-                .header("X-Forwarded-For", ip)
+                .header("CF-Connecting-IP", ip)
+                .header("X-Forwarded-For", inventado + ip + ", " + ipDeCloudflare + ", 10.0.0.1")
                 .header("Cookie", "XSRF-TOKEN=token-de-prueba")
                 .header("X-XSRF-TOKEN", "token-de-prueba")
                 .POST(HttpRequest.BodyPublishers.ofString("{}"))
@@ -122,13 +133,8 @@ class DetrasDelProxyTest {
         assertThat(cookieDeSesion(ingresar(Optional.empty()))).doesNotContain("Secure");
     }
 
-    private int apartar(String reenviadoPara) throws Exception {
-        HttpRequest pedido = HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + "/api/publico/apartados"))
-                .header("Content-Type", "application/json")
-                .header("X-Forwarded-For", reenviadoPara)
-                .POST(HttpRequest.BodyPublishers.ofString("{}"))
-                .build();
-        return cliente.send(pedido, HttpResponse.BodyHandlers.discarding()).statusCode();
+    private int apartar(String ip) throws Exception {
+        return enviarVacio("/api/publico/apartados", ip);
     }
 
     private HttpResponse<Void> ingresar(Optional<String> protocolo) throws Exception {

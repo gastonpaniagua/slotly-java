@@ -52,11 +52,11 @@ export const options = {
 }
 
 // Cada pedido como un visitante distinto: el límite de 10 reservas por minuto es por IP (HU-15), y el proxy la manda
-// en X-Forwarded-For, como hace Render.
+// en CF-Connecting-IP, como en Render.
 function cabeceras(tipo) {
   const ip = `11.${rand(254)}.${rand(254)}.${rand(254)}`
   return {
-    headers: { Host: 'demo.localhost', 'Content-Type': 'application/json', 'X-Forwarded-For': ip },
+    headers: { Host: 'demo.localhost', 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
     tags: { tipo },
   }
 }
