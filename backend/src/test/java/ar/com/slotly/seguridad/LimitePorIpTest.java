@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import ar.com.slotly.BaseDeTest;
 import ar.com.slotly.IntegrationTest;
 import ar.com.slotly.RelojDeTest;
+import ar.com.slotly.panel.PanelDeTest;
 
 // HU-15: más de 10 pedidos de reserva por minuto desde la misma IP reciben 429, contra la app completa.
 // Reloj fijo: lunes 16/11/2026 a las 9:00:30 en Buenos Aires.
@@ -124,6 +125,35 @@ class LimitePorIpTest {
         }
 
         apartar("10:00", "10.0.0.1").andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    @DisplayName("Seguridad: el ingreso al panel también cuenta por IP, aunque cada intento use otro mail")
+    void ingresoAlPanel() throws Exception {
+        for (int i = 0; i < LimiteDePedidos.MAXIMO_POR_MINUTO; i++) {
+            ingresar("nadie" + i + "@demo.com", "10.0.0.1").andExpect(status().isUnauthorized());
+        }
+
+        ingresar("nadie10@demo.com", "10.0.0.1")
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "30"))
+                .andExpect(jsonPath("$.codigo").value("DEMASIADOS_INTENTOS"));
+        // Desde otra IP se puede seguir probando, y al minuto siguiente, también desde la primera.
+        ingresar("nadie11@demo.com", "10.0.0.2").andExpect(status().isUnauthorized());
+        reloj.fijar(AHORA.plusSeconds(30));
+        ingresar("nadie12@demo.com", "10.0.0.1").andExpect(status().isUnauthorized());
+    }
+
+    private ResultActions ingresar(String email, String ip) throws Exception {
+        return mockMvc.perform(post("/api/panel/ingresar")
+                .header(HttpHeaders.HOST, "demo.localhost")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\": \"" + email + "\", \"password\": \"clave-equivocada\"}")
+                .with(PanelDeTest.conCsrf())
+                .with(r -> {
+                    r.setRemoteAddr(ip);
+                    return r;
+                }));
     }
 
     private ResultActions apartar(String hora, String ip) throws Exception {

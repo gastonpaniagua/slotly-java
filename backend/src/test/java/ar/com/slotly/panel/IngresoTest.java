@@ -28,6 +28,7 @@ import ar.com.slotly.BaseDeTest;
 import ar.com.slotly.IntegrationTest;
 import ar.com.slotly.RelojDeTest;
 import ar.com.slotly.seguridad.IntentosDeIngreso;
+import ar.com.slotly.seguridad.LimiteDePedidos;
 
 // HU-16: entrar y salir del panel, contra la app completa (sesión guardada en el Postgres de Testcontainers).
 @IntegrationTest
@@ -49,6 +50,9 @@ class IngresoTest {
     IntentosDeIngreso intentos;
 
     @Autowired
+    LimiteDePedidos limite;
+
+    @Autowired
     PasswordEncoder encoder;
 
     UUID demoId;
@@ -59,6 +63,7 @@ class IngresoTest {
     void preparar() {
         reloj.fijar(AHORA);
         intentos.reiniciar();
+        limite.reiniciar();
         BaseDeTest.vaciar(jdbc);
         demoId = crearLocal("demo");
         otraId = crearLocal("otra");
