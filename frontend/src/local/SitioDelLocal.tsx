@@ -7,6 +7,7 @@ import Home from '../home/Home'
 import PaginaAgenda from '../panel/PaginaAgenda'
 import PaginaIngresar from '../panel/PaginaIngresar'
 import PaginaClientes from '../panel/PaginaClientes'
+import PaginaCuenta from '../panel/PaginaCuenta'
 import PaginaLookbook from '../panel/lookbook/PaginaLookbook'
 import PaginaLocal from '../panel/PaginaLocal'
 import PaginaProfesionales from '../panel/PaginaProfesionales'
@@ -53,6 +54,7 @@ function SitioDelLocal({ local }: Props) {
         <Route path="ingresar" element={<PaginaIngresar local={local} />} />
         <Route element={<PanelConSesion local={local} />}>
           <Route path="agenda" element={<PaginaAgenda local={local} />} />
+          <Route path="cuenta" element={<PaginaCuenta />} />
           {/* Gestión del local (Etapa 7): solo el admin. */}
           <Route path="admin/servicios" element={<SoloAdmin><PaginaServicios /></SoloAdmin>} />
           <Route path="admin/profesionales" element={<SoloAdmin><PaginaProfesionales /></SoloAdmin>} />

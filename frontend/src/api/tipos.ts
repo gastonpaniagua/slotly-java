@@ -24,6 +24,7 @@ export type TurnoPublico = Omit<Esquemas['TurnoPublico'], 'transferencia'> & {
 
 // Panel (Etapa 5)
 export type UsuarioPanel = Esquemas['UsuarioActual']
+export type CuentaPanel = Esquemas['Cuenta']
 export type Agenda = Esquemas['Agenda']
 export type TurnoDeAgenda = Esquemas['TurnoDeAgenda']
 export type MensajeDelTurno = Esquemas['MensajeDelTurno']

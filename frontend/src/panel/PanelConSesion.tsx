@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
 import { obtenerUsuario, salir } from '../api/panel'
 import type { LocalPublico, UsuarioPanel } from '../api/tipos'
@@ -86,7 +86,10 @@ function PanelConSesion({ local }: Props) {
           <p className="panel__local">{local.nombre}</p>
           <div className="panel__usuario">
             {estado.usuario.profesionalId !== null && <BotonAvisos avisos={avisos} />}
-            <span className="panel__email">{estado.usuario.email}</span>
+            {/* HU-52: el mail lleva a "Mi cuenta". Acá y no en el menú, porque el profesional no tiene menú. */}
+            <Link to="/cuenta" className="panel__email" aria-label={`Mi cuenta (${estado.usuario.email})`}>
+              {estado.usuario.email}
+            </Link>
             <button type="button" className="btn btn-secondary" onClick={cerrarSesion}>Salir</button>
           </div>
         </header>

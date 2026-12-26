@@ -83,6 +83,11 @@
   color: var(--color-text-soft);
 }
 
+/* Mi cuenta (HU-52): el mail, separado de lo que sigue. */
+.cuenta__email {
+  margin-bottom: var(--space-5);
+}
+
 .panel__cargando {
   padding: var(--space-10) var(--gutter);
   text-align: center;

@@ -366,6 +366,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/panel/cuenta/contrasena": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cambia la contraseña del usuario de la sesión y cierra sus otras sesiones (HU-52) */
+        post: operations["cambiarContrasena"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/panel/bloqueos": {
         parameters: {
             query?: never;
@@ -812,6 +829,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/panel/cuenta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La cuenta del usuario de la sesión (HU-52) */
+        get: operations["ver_5"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/panel/agenda": {
         parameters: {
             query?: never;
@@ -820,7 +854,7 @@ export interface paths {
             cookie?: never;
         };
         /** Turnos, bloqueos y horario de trabajo de 1 o 7 días (HU-17 y HU-18) */
-        get: operations["ver_5"];
+        get: operations["ver_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -853,7 +887,7 @@ export interface paths {
             cookie?: never;
         };
         /** Turnos de hoy y de la semana, ingresos estimados y faltas (HU-33) */
-        get: operations["ver_6"];
+        get: operations["ver_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -938,7 +972,7 @@ export interface paths {
             cookie?: never;
         };
         /** Un cliente con su historial de turnos en el local, del más nuevo al más viejo (HU-31 CA2) */
-        get: operations["ver_7"];
+        get: operations["ver_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1303,6 +1337,10 @@ export interface components {
             /** Format: uuid */
             profesionalId: string | null;
         };
+        CambiarContrasenaRequest: {
+            actual: string;
+            nueva: string;
+        };
         BloqueoRequest: {
             /** @description Id del profesional o "todos" (solo el admin). Si falta, el del usuario */
             profesional?: string | null;
@@ -1491,6 +1529,10 @@ export interface components {
             /** @example 2026-11-16T09:30 */
             creadaEn: string;
             leida: boolean;
+        };
+        Cuenta: {
+            email: string;
+            puedeCambiarContrasena: boolean;
         };
         Agenda: {
             /** Format: date */
@@ -2301,6 +2343,28 @@ export interface operations {
             };
         };
     };
+    cambiarContrasena: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambiarContrasenaRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     crear: {
         parameters: {
             query?: never;
@@ -2991,6 +3055,26 @@ export interface operations {
     };
     ver_5: {
         parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cuenta"];
+                };
+            };
+        };
+    };
+    ver_6: {
+        parameters: {
             query: {
                 /** @description Primer día, en hora del local. Si falta, hoy */
                 desde?: string;
@@ -3036,7 +3120,7 @@ export interface operations {
             };
         };
     };
-    ver_6: {
+    ver_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -3149,7 +3233,7 @@ export interface operations {
             };
         };
     };
-    ver_7: {
+    ver_8: {
         parameters: {
             query?: never;
             header?: never;
