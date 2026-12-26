@@ -67,6 +67,7 @@ Contrato del trabajo de la v1. Sale de los docs 01 a 04 y de las decisiones del 
 | HU-50 | Exportar el período a CSV                         | admin               | Debería   | S      | 12    | En curso  |
 | HU-51 | Ver el resumen según el plan                      | Slotly              | Debería   | S      | 12    | En curso  |
 | HU-52 | Cambiar mi contraseña                             | profesional y admin | Debería   | S      | —     | Hecha     |
+| HU-53 | Cambiarle la contraseña a un profesional          | admin               | Debería   | S      | —     | Hecha     |
 
 La Etapa 9 (calidad, observabilidad y cierre) no agrega historias nuevas: cubre HU-03 CA6 y refuerza la cobertura de las anteriores (e2e, carga, logs, deploy).
 
@@ -74,7 +75,7 @@ La Etapa 10 (Lookbook) es la primera de la v1.1: suma HU-40 a HU-47 (pedido del 
 
 La Etapa 11 (rediseño de la home) se descartó el 2026-12-21 y no dejó historias. La Etapa 12 (Dashboard Pro) suma HU-48 a HU-51 (pedido del 2026-12-23).
 
-HU-52 no es de ninguna etapa: salió de la auditoría de seguridad del 2026-12-25.
+HU-52 y HU-53 no son de ninguna etapa: salieron de la auditoría de seguridad del 2026-12-25.
 
 ---
 
@@ -728,6 +729,20 @@ Prioridad: Debería · Tamaño: S · Etapa: — · Estado: Hecha
 - **CA6.** En la demo publicada no se puede cambiar.
 
 Cubierta el 2026-12-25 con tests automáticos: `CuentaTest`, `DemoPublicadaTest` (CA6) y `PaginaCuenta.test.tsx`.
+
+### HU-53 · Cambiarle la contraseña a un profesional
+
+Como **admin** quiero ponerle una contraseña nueva a un profesional que se la olvidó, para que vuelva a entrar al panel.
+Prioridad: Debería · Tamaño: S · Etapa: — · Estado: Hecha
+
+- **CA1.** Entra con la nueva y la anterior deja de servir.
+- **CA2.** Tiene entre 8 y 200 caracteres y se escribe dos veces.
+- **CA3.** Se cierran todas sus sesiones y se levanta su bloqueo de ingreso.
+- **CA4.** No sirve para un usuario admin.
+- **CA5.** Solo puede hacerlo el admin, y solo en su local.
+- **CA6.** En la demo no está disponible.
+
+Cubierta el 2026-12-26 con tests automáticos: `ProfesionalesAdminTest`, `DemoPublicadaTest` (CA6) y `PaginaProfesionales.test.tsx`.
 
 ---
 
