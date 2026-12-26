@@ -29,7 +29,8 @@ import ar.com.slotly.seguridad.LimiteDePedidos;
 // La demo publicada (Etapa 9, slotly.demo): la pantalla del código lo muestra, porque quien la prueba no ve el envío
 // simulado. Misma configuración que DetrasDelProxyTest (así comparten la app levantada), más slotly.demo.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "slotly.trabajos.activos=false", "server.forward-headers-strategy=native", "slotly.local-por-defecto=demo",
+        "slotly.trabajos.activos=false", "server.forward-headers-strategy=native",
+        "server.tomcat.remoteip.remote-ip-header=CF-Connecting-IP", "slotly.local-por-defecto=demo",
         "slotly.demo=true"})
 @Import({TestcontainersConfiguration.class, RelojDeTest.Config.class, CodigosEnviadosDeTest.Config.class,
         MensajesEnviadosDeTest.Config.class})
