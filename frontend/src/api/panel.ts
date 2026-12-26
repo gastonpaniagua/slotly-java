@@ -1,4 +1,4 @@
-import type { Agenda, UsuarioPanel } from './tipos'
+import type { Agenda, CuentaPanel, UsuarioPanel } from './tipos'
 
 // Pedidos del panel. La sesión viaja sola en la cookie httpOnly SLOTLY_SESION (el front no la ve ni la toca).
 // Lo que sí hace el front es el CSRF (D1): la API deja el token en la cookie XSRF-TOKEN y cada POST lo devuelve
@@ -128,6 +128,15 @@ export async function guardarEnElPanel<T>(url: string, metodo: 'POST' | 'PUT' | 
     }
   }
   return { estado: 'error', mensaje: problema?.detail, codigo: problema?.codigo, problema: problema ?? undefined }
+}
+
+// HU-52: "Mi cuenta", con si se puede cambiar la contraseña (en la demo publicada, no).
+export function obtenerCuenta(): Promise<ResultadoPanel<CuentaPanel>> {
+  return pedirDelPanel<CuentaPanel>('/api/panel/cuenta')
+}
+
+export function cambiarContrasena(actual: string, nueva: string): Promise<ResultadoGuardar<null>> {
+  return guardarEnElPanel('/api/panel/cuenta/contrasena', 'POST', { actual, nueva })
 }
 
 // Sube un archivo (multipart) con el token CSRF, para las imágenes del local (D10). Un 413 es un archivo enorme
