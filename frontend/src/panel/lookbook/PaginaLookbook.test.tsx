@@ -62,7 +62,7 @@ const CORTE: ServicioAdmin = {
   id: 'corte', nombre: 'Corte', descripcion: null, duracionMin: 30, precio: 8000, limpiezaMin: null, orden: 1, activo: true,
 }
 const ANA: ProfesionalAdmin = {
-  id: 'ana', nombre: 'Ana', fotoUrl: null, activo: true, servicioIds: ['corte'], usuarioEmail: null, turnosFuturos: 0,
+  id: 'ana', nombre: 'Ana', fotoUrl: null, activo: true, servicioIds: ['corte'], usuarioEmail: null, puedeCambiarContrasena: false, turnosFuturos: 0,
 }
 const LOCAL: ConfiguracionDelLocal = {
   nombre: 'Barbería Demo', descripcion: null, logoUrl: null, colorAcento: null, fondoPortada: 'color', fondoFotoUrl: null, whatsapp: null, instagram: 'barberia.demo',

@@ -10,7 +10,7 @@ vi.mock('../api/admin', () => ({ verHorario: vi.fn(), guardarHorario: vi.fn() })
 
 const ADMIN: UsuarioPanel = { email: 'duenio@demo.com', rol: 'admin', profesionalId: null }
 const ANA: ProfesionalAdmin = {
-  id: 'ana', nombre: 'Ana', fotoUrl: null, activo: true, servicioIds: [], usuarioEmail: null, turnosFuturos: 0,
+  id: 'ana', nombre: 'Ana', fotoUrl: null, activo: true, servicioIds: [], usuarioEmail: null, puedeCambiarContrasena: false, turnosFuturos: 0,
 }
 const MARTES = { diaSemana: 2, desde: '10:00', hasta: '13:00' }
 

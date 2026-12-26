@@ -39,7 +39,7 @@ public class IngresoService {
 
     public UsuarioSesion ingresar(Local local, String email, String password) {
         String mail = email.trim().toLowerCase();
-        String clave = local.getId() + "|" + mail;
+        String clave = claveDeIntentos(local.getId(), mail);
 
         // HU-16 CA3: bloqueado, ni se mira la contraseña (aunque esta vez sea la correcta).
         Optional<Duration> bloqueo = intentos.bloqueo(clave);
@@ -59,5 +59,10 @@ public class IngresoService {
         }
         intentos.registrarExito(clave);
         return UsuarioSesion.de(usuario.get());
+    }
+
+    // Con qué clave se cuentan los fallos del ingreso. email: como está en la base, en minúsculas.
+    static String claveDeIntentos(UUID localId, String email) {
+        return localId + "|" + email;
     }
 }

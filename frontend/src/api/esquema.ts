@@ -470,6 +470,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/profesionales/{id}/contrasena": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Le pone una contraseña nueva a un profesional que se la olvidó y cierra sus sesiones (HU-53) */
+        post: operations["cambiarContrasena_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/profesionales/{id}/baja": {
         parameters: {
             query?: never;
@@ -1041,6 +1058,7 @@ export interface components {
             activo: boolean;
             servicioIds: string[];
             usuarioEmail: string | null;
+            puedeCambiarContrasena: boolean;
             /** Format: int32 */
             turnosFuturos: number;
         };
@@ -1359,6 +1377,9 @@ export interface components {
         UsuarioRequest: {
             email: string;
             password: string;
+        };
+        ContrasenaRequest: {
+            nueva: string;
         };
         BajaRequest: {
             confirmar: boolean;
@@ -2524,6 +2545,30 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ProfesionalAdmin"];
                 };
+            };
+        };
+    };
+    cambiarContrasena_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContrasenaRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
