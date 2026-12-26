@@ -1,11 +1,13 @@
 package ar.com.slotly.reserva;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -15,6 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -23,8 +26,10 @@ import ar.com.slotly.CodigosEnviadosDeTest;
 import ar.com.slotly.MensajesEnviadosDeTest;
 import ar.com.slotly.RelojDeTest;
 import ar.com.slotly.TestcontainersConfiguration;
+import ar.com.slotly.seguridad.CambioDeContrasenaService;
 import ar.com.slotly.seguridad.IntentosDeIngreso;
 import ar.com.slotly.seguridad.LimiteDePedidos;
+import ar.com.slotly.usuario.UsuarioSesion;
 
 // La demo publicada (Etapa 9, slotly.demo): la pantalla del código lo muestra, porque quien la prueba no ve el envío
 // simulado. Misma configuración que DetrasDelProxyTest (así comparten la app levantada), más slotly.demo.
@@ -47,6 +52,12 @@ class DemoPublicadaTest {
 
     @Autowired
     IntentosDeIngreso intentos;
+
+    @Autowired
+    CambioDeContrasenaService contrasenas;
+
+    @Autowired
+    PasswordEncoder encoder;
 
     final HttpClient cliente = HttpClient.newHttpClient();
 
@@ -84,6 +95,22 @@ class DemoPublicadaTest {
                 "{\"telefono\": \"11 5555-4444\", \"codigo\": \"" + codigo + "\"}");
         assertThat(entrada.statusCode()).isEqualTo(400);
         assertThat(JsonPath.<String>read(entrada.body(), "$.codigo")).isEqualTo("CODIGO_INVALIDO");
+    }
+
+    @Test
+    @DisplayName("HU-52 CA6: en la demo nadie cambia la contraseña, ni con la actual (es pública)")
+    void noSeCambiaLaContrasena() {
+        String hash = encoder.encode("clave-publica");
+        UUID local = jdbc.queryForObject("SELECT id FROM local", UUID.class);
+        UUID id = jdbc.queryForObject("""
+                INSERT INTO usuario (local_id, email, password_hash, rol) VALUES (?, 'admin@demo.com', ?, 'admin') RETURNING id
+                """, UUID.class, local, hash);
+        UsuarioSesion admin = new UsuarioSesion(id, local, "admin@demo.com", UsuarioSesion.ADMIN, null);
+
+        assertThat(contrasenas.habilitado()).isFalse();
+        assertThatThrownBy(() -> contrasenas.cambiar(admin, "clave-publica", "una-clave-nueva", "sesion"))
+                .hasMessageContaining("En la demo no se puede cambiar la contraseña.");
+        assertThat(jdbc.queryForObject("SELECT password_hash FROM usuario", String.class)).isEqualTo(hash);
     }
 
     private HttpResponse<String> post(String ruta, String cuerpo) throws Exception {
