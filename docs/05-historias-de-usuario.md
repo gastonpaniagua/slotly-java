@@ -66,12 +66,15 @@ Contrato del trabajo de la v1. Sale de los docs 01 a 04 y de las decisiones del 
 | HU-49 | Saber cuánto rindió cada profesional              | admin               | Debería   | M      | 12    | En curso  |
 | HU-50 | Exportar el período a CSV                         | admin               | Debería   | S      | 12    | En curso  |
 | HU-51 | Ver el resumen según el plan                      | Slotly              | Debería   | S      | 12    | En curso  |
+| HU-52 | Cambiar mi contraseña                             | profesional y admin | Debería   | S      | —     | Hecha     |
 
 La Etapa 9 (calidad, observabilidad y cierre) no agrega historias nuevas: cubre HU-03 CA6 y refuerza la cobertura de las anteriores (e2e, carga, logs, deploy).
 
 La Etapa 10 (Lookbook) es la primera de la v1.1: suma HU-40 a HU-47 (pedido del 2026-12-19).
 
 La Etapa 11 (rediseño de la home) se descartó el 2026-12-21 y no dejó historias. La Etapa 12 (Dashboard Pro) suma HU-48 a HU-51 (pedido del 2026-12-23).
+
+HU-52 no es de ninguna etapa: salió de la auditoría de seguridad del 2026-12-25.
 
 ---
 
@@ -705,6 +708,26 @@ Prioridad: Debería · Tamaño: S · Etapa: 12 · Estado: En curso
 - **CA1.** Dado un local con plan Base, cuando su admin abre Resumen, entonces ve las cuatro tarjetas de HU-33.
 - **CA2.** Dado un local con plan Base, cuando alguien pide el dashboard, el CSV o cambiar una comisión directo a la API, entonces recibe 403 `PLAN_INSUFICIENTE`.
 - **CA3.** Dado un profesional, cuando pide el dashboard, entonces recibe 403, aunque su local sea Pro.
+
+---
+
+## Seguridad del panel (v1.1)
+
+Sale de la auditoría del 2026-12-25.
+
+### HU-52 · Cambiar mi contraseña
+
+Como **profesional o admin** quiero cambiar mi contraseña para que nadie más pueda entrar con la anterior.
+Prioridad: Debería · Tamaño: S · Etapa: — · Estado: Hecha
+
+- **CA1.** Con la actual correcta y una nueva válida, entro con la nueva y la anterior deja de servir.
+- **CA2.** Con la actual incorrecta, veo el error en ese campo, no cambia nada y mi sesión sigue abierta.
+- **CA3.** Después de 5 errores, el cambio se frena 15 minutos, sin bloquear el ingreso.
+- **CA4.** La nueva tiene entre 8 y 200 caracteres y es distinta de la actual.
+- **CA5.** Al cambiarla, se cierran mis otras sesiones y sigo en la que estoy.
+- **CA6.** En la demo publicada no se puede cambiar.
+
+Cubierta el 2026-12-25 con tests automáticos: `CuentaTest`, `DemoPublicadaTest` (CA6) y `PaginaCuenta.test.tsx`.
 
 ---
 
