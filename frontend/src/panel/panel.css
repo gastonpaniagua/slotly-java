@@ -31,6 +31,10 @@
   font-weight: var(--fw-semibold);
 }
 
+.ingresar__link {
+  align-self: center;
+}
+
 .panel {
   min-height: 100vh;
   background: var(--color-bg);

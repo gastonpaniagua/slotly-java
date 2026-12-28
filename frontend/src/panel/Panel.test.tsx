@@ -2,14 +2,14 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ingresar, obtenerUsuario, salir } from '../api/panel'
+import { ingresar, obtenerUsuario, salir, sePuedeRecuperar } from '../api/panel'
 import type { UsuarioPanel } from '../api/tipos'
 import { unLocal } from '../test/datos'
 import PaginaIngresar from './PaginaIngresar'
 import PanelConSesion from './PanelConSesion'
 import { destinoDespuesDeIngresar, useSesion } from './sesion'
 
-vi.mock('../api/panel', () => ({ ingresar: vi.fn(), obtenerUsuario: vi.fn(), salir: vi.fn() }))
+vi.mock('../api/panel', () => ({ ingresar: vi.fn(), obtenerUsuario: vi.fn(), salir: vi.fn(), sePuedeRecuperar: vi.fn() }))
 // Los avisos (HU-37) se prueban en AvisosDelPanel.test.tsx; acá, una bandeja vacía.
 vi.mock('../api/notificaciones', () => ({
   verAvisos: vi.fn(async () => ({ estado: 'ok', datos: { sinLeer: 0, notificaciones: [] } })),
@@ -22,6 +22,7 @@ beforeEach(() => {
   vi.mocked(ingresar).mockReset()
   vi.mocked(obtenerUsuario).mockReset()
   vi.mocked(salir).mockReset().mockResolvedValue()
+  vi.mocked(sePuedeRecuperar).mockReset().mockResolvedValue(false)
 })
 
 // Muestra dónde quedó el router, para comprobar a qué página se navegó.

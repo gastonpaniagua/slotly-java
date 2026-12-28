@@ -9,6 +9,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 
 import ar.com.slotly.mensaje.PedidosDeResena;
 import ar.com.slotly.mensaje.TrabajoDeMensajes;
+import ar.com.slotly.recuperacion.TrabajoDeRecuperacion;
 
 // Los trabajos en segundo plano (D2): Spring los corre cada tanto, sin servicios aparte. Cada uno espera a que
 // termine la vuelta anterior (fixedDelay). En los tests están apagados (slotly.trabajos.activos=false): cada test
@@ -24,11 +25,14 @@ class TrabajosProgramados {
     private final TrabajoDeMensajes mensajes;
     private final ApartadosVencidos apartados;
     private final PedidosDeResena resenas;
+    private final TrabajoDeRecuperacion recuperaciones;
 
-    TrabajosProgramados(TrabajoDeMensajes mensajes, ApartadosVencidos apartados, PedidosDeResena resenas) {
+    TrabajosProgramados(TrabajoDeMensajes mensajes, ApartadosVencidos apartados, PedidosDeResena resenas,
+            TrabajoDeRecuperacion recuperaciones) {
         this.mensajes = mensajes;
         this.apartados = apartados;
         this.resenas = resenas;
+        this.recuperaciones = recuperaciones;
     }
 
     @Scheduled(initialDelayString = "PT10S", fixedDelayString = "PT30S")
@@ -36,6 +40,15 @@ class TrabajosProgramados {
         int procesados = mensajes.enviarPendientes();
         if (procesados > 0) {
             LOG.info("Mensajes procesados: {}", procesados);
+        }
+    }
+
+    // HU-54: quien olvidó su contraseña está esperando el mail.
+    @Scheduled(initialDelayString = "PT10S", fixedDelayString = "PT15S")
+    void mandarRecuperaciones() {
+        int procesados = recuperaciones.enviarPendientes();
+        if (procesados > 0) {
+            LOG.info("Mails de recuperación procesados: {}", procesados);
         }
     }
 

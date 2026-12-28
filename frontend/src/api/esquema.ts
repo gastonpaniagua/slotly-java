@@ -332,6 +332,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/panel/recuperacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Si acá se puede recuperar la contraseña por mail (HU-54) */
+        get: operations["ver_2"];
+        put?: never;
+        /** Pide el link para poner una contraseña nueva; responde igual exista o no la cuenta (HU-54) */
+        post: operations["pedir_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/panel/recuperacion/contrasena": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Con el link del mail, pone la contraseña nueva y cierra todas las sesiones (HU-54) */
+        post: operations["cambiar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/panel/notificaciones/leidas": {
         parameters: {
             query?: never;
@@ -650,7 +685,7 @@ export interface paths {
             cookie?: never;
         };
         /** Un turno: la pantalla de confirmación y "Mi turno" (HU-10 CA7 y CA9, HU-19) */
-        get: operations["ver_2"];
+        get: operations["ver_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -769,7 +804,7 @@ export interface paths {
             cookie?: never;
         };
         /** Una imagen del local */
-        get: operations["ver_3"];
+        get: operations["ver_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -837,7 +872,7 @@ export interface paths {
             cookie?: never;
         };
         /** Los avisos del profesional de la sesión, del más nuevo al más viejo, y cuántos no leyó (HU-37) */
-        get: operations["ver_4"];
+        get: operations["ver_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -854,7 +889,7 @@ export interface paths {
             cookie?: never;
         };
         /** La cuenta del usuario de la sesión (HU-52) */
-        get: operations["ver_5"];
+        get: operations["ver_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -871,7 +906,7 @@ export interface paths {
             cookie?: never;
         };
         /** Turnos, bloqueos y horario de trabajo de 1 o 7 días (HU-17 y HU-18) */
-        get: operations["ver_6"];
+        get: operations["ver_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -904,7 +939,7 @@ export interface paths {
             cookie?: never;
         };
         /** Turnos de hoy y de la semana, ingresos estimados y faltas (HU-33) */
-        get: operations["ver_7"];
+        get: operations["ver_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -989,7 +1024,7 @@ export interface paths {
             cookie?: never;
         };
         /** Un cliente con su historial de turnos en el local, del más nuevo al más viejo (HU-31 CA2) */
-        get: operations["ver_8"];
+        get: operations["ver_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1345,6 +1380,13 @@ export interface components {
         AsistenciaRequest: {
             vino: boolean;
         };
+        PedirRecuperacionRequest: {
+            email: string;
+        };
+        ContrasenaRecuperadaRequest: {
+            token: string;
+            nueva: string;
+        };
         IngresarRequest: {
             email: string;
             password: string;
@@ -1524,6 +1566,9 @@ export interface components {
             duracionMin: number;
             /** Format: int32 */
             precio: number;
+        };
+        Recuperacion: {
+            disponible: boolean;
         };
         Bandeja: {
             /** Format: int32 */
@@ -2322,6 +2367,70 @@ export interface operations {
             };
         };
     };
+    ver_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Recuperacion"];
+                };
+            };
+        };
+    };
+    pedir_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedirRecuperacionRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cambiar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContrasenaRecuperadaRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     marcarLeidas: {
         parameters: {
             query?: never;
@@ -2823,7 +2932,7 @@ export interface operations {
             };
         };
     };
-    ver_2: {
+    ver_3: {
         parameters: {
             query?: never;
             header?: {
@@ -2987,7 +3096,7 @@ export interface operations {
             };
         };
     };
-    ver_3: {
+    ver_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -3078,7 +3187,7 @@ export interface operations {
             };
         };
     };
-    ver_4: {
+    ver_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -3098,7 +3207,7 @@ export interface operations {
             };
         };
     };
-    ver_5: {
+    ver_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -3118,7 +3227,7 @@ export interface operations {
             };
         };
     };
-    ver_6: {
+    ver_7: {
         parameters: {
             query: {
                 /** @description Primer día, en hora del local. Si falta, hoy */
@@ -3165,7 +3274,7 @@ export interface operations {
             };
         };
     };
-    ver_7: {
+    ver_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -3278,7 +3387,7 @@ export interface operations {
             };
         };
     };
-    ver_8: {
+    ver_9: {
         parameters: {
             query?: never;
             header?: never;

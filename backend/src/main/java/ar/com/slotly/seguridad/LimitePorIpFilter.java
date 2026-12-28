@@ -42,14 +42,15 @@ class LimitePorIpFilter extends OncePerRequestFilter {
             FilterRegistrationBean<LimitePorIpFilter> registro =
                     new FilterRegistrationBean<>(new LimitePorIpFilter(limite, resolver));
             registro.addUrlPatterns("/api/publico/apartados", "/api/publico/apartados/*",
-                    "/api/publico/codigos", "/api/publico/codigos/*", "/api/panel/ingresar");
+                    "/api/publico/codigos", "/api/publico/codigos/*", "/api/panel/ingresar",
+                    "/api/panel/recuperacion", "/api/panel/recuperacion/*");
             return registro;
         }
     }
 
     // Solo los POST de reserva (apartar y confirmar) y los de pedir y verificar códigos (HU-22): así nadie prueba
     // teléfonos o códigos en masa desde una IP. También el ingreso al panel: IntentosDeIngreso frena por mail, y esto,
-    // a quien prueba muchos mails.
+    // a quien prueba muchos mails. Y pedir o usar el link para recuperar la contraseña (HU-54).
     // Las rutas están solo en addUrlPatterns, que las compara ya decodificadas. No volver a mirarlas acá con
     // getRequestURI(): viene sin decodificar, y /api/publico/%61partados se salteaba el límite.
     @Override

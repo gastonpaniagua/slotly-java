@@ -39,10 +39,11 @@ class SeguridadEnLaDocumentacion {
         };
     }
 
-    // El panel y la administración, menos entrar y salir, que funcionan sin sesión.
+    // El panel y la administración, menos entrar, salir y recuperar la contraseña, que funcionan sin sesión.
     private static boolean pideSesion(String ruta) {
         return (ruta.startsWith("/api/panel/") || ruta.startsWith("/api/admin/"))
-                && !ruta.equals("/api/panel/ingresar") && !ruta.equals("/api/panel/salir");
+                && !ruta.equals("/api/panel/ingresar") && !ruta.equals("/api/panel/salir")
+                && !ruta.startsWith("/api/panel/recuperacion");
     }
 
     private static void marcar(PathItem operaciones) {

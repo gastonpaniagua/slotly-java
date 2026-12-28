@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 
-import { ingresar, obtenerUsuario } from '../api/panel'
+import { ingresar, obtenerUsuario, sePuedeRecuperar } from '../api/panel'
 import type { LocalPublico } from '../api/tipos'
 import { destinoDespuesDeIngresar } from './sesion'
 import './panel.css'
@@ -26,6 +26,7 @@ function PaginaIngresar({ local }: Props) {
   const [password, setPassword] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [recuperable, setRecuperable] = useState(false)
 
   // Si ya hay una sesión abierta, no tiene sentido pedir el login de nuevo. (Además, este pedido deja la cookie
   // del token CSRF que va a necesitar el POST.)
@@ -40,6 +41,19 @@ function PaginaIngresar({ local }: Props) {
       vigente = false
     }
   }, [navegar, destino])
+
+  // HU-54: el link para recuperarla aparece solo donde se pueden mandar mails.
+  useEffect(() => {
+    let vigente = true
+    sePuedeRecuperar().then((sePuede) => {
+      if (vigente) {
+        setRecuperable(sePuede)
+      }
+    })
+    return () => {
+      vigente = false
+    }
+  }, [])
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
@@ -81,6 +95,7 @@ function PaginaIngresar({ local }: Props) {
         <button type="submit" className="btn btn-primary btn-lg" disabled={enviando}>
           {enviando ? 'Ingresando…' : 'Ingresar'}
         </button>
+        {recuperable && <Link className="link ingresar__link" to="/recuperar">Olvidé mi contraseña</Link>}
       </form>
     </main>
   )
