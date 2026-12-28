@@ -68,6 +68,7 @@ Contrato del trabajo de la v1. Sale de los docs 01 a 04 y de las decisiones del 
 | HU-51 | Ver el resumen según el plan                      | Slotly              | Debería   | S      | 12    | En curso  |
 | HU-52 | Cambiar mi contraseña                             | profesional y admin | Debería   | S      | —     | Hecha     |
 | HU-53 | Cambiarle la contraseña a un profesional          | admin               | Debería   | S      | —     | Hecha     |
+| HU-54 | Recuperar mi contraseña por mail                  | profesional y admin | Debería   | M      | —     | En curso  |
 
 La Etapa 9 (calidad, observabilidad y cierre) no agrega historias nuevas: cubre HU-03 CA6 y refuerza la cobertura de las anteriores (e2e, carga, logs, deploy).
 
@@ -75,7 +76,7 @@ La Etapa 10 (Lookbook) es la primera de la v1.1: suma HU-40 a HU-47 (pedido del 
 
 La Etapa 11 (rediseño de la home) se descartó el 2026-12-21 y no dejó historias. La Etapa 12 (Dashboard Pro) suma HU-48 a HU-51 (pedido del 2026-12-23).
 
-HU-52 y HU-53 no son de ninguna etapa: salieron de la auditoría de seguridad del 2026-12-25.
+HU-52, HU-53 y HU-54 no son de ninguna etapa: salieron de la auditoría de seguridad del 2026-12-25.
 
 ---
 
@@ -744,6 +745,22 @@ Prioridad: Debería · Tamaño: S · Etapa: — · Estado: Hecha
 
 Cubierta el 2026-12-26 con tests automáticos: `ProfesionalesAdminTest`, `DemoPublicadaTest` (CA6) y `PaginaProfesionales.test.tsx`.
 
+### HU-54 · Recuperar mi contraseña por mail
+
+Como **profesional o admin** quiero recuperar mi contraseña con un link que me llega por mail, para volver a entrar al panel sin depender de nadie.
+Prioridad: Debería · Tamaño: M · Etapa: — · Estado: En curso
+
+- **CA1.** Desde el ingreso pido el link con mi mail, me llega un mail del local y con ese link pongo una contraseña nueva y entro.
+- **CA2.** La respuesta es la misma exista o no la cuenta. A un usuario dado de baja no le llega nada.
+- **CA3.** El link vence a los 30 minutos y sirve una sola vez. Si ya no sirve, puedo pedir otro.
+- **CA4.** Salen hasta 3 mails por hora por cuenta, sin avisar que se llegó al tope. También hay un límite por IP.
+- **CA5.** La nueva tiene entre 8 y 200 caracteres y se escribe dos veces. Un error ahí no gasta el link.
+- **CA6.** Al cambiarla se cierran todas mis sesiones y se levanta el bloqueo de ingreso. Cambiarla por Mi cuenta o Profesionales anula los links ya mandados.
+- **CA7.** El link sirve solo en el local donde se pidió.
+- **CA8.** En la demo, o sin mail configurado, no se ofrece.
+
+Programada el 2026-12-28 con tests automáticos: `RecuperacionTest`, `EnvioDeMailsTest`, `DemoPublicadaTest` (CA8) y `Recuperar.test.tsx`. Falta probar un envío real por Gmail.
+
 ---
 
 ## Para después (fuera de la v1)
@@ -768,7 +785,7 @@ No se implementan. Quedan anotadas para no perderlas.
 | PD-14 | Dominio propio del local y número de WhatsApp propio                | Doc 01 intro, doc 02 §2       |
 | PD-15 | "Agregar al calendario" en la confirmación                          | Doc 01 §2.1 paso 6            |
 | PD-16 | Ofrecer WhatsApp de reprogramación a los turnos de un día bloqueado | Doc 01 §3.5                   |
-| PD-17 | Recuperar contraseña del panel por mail                             | Hueco detectado en la Etapa 0 |
+| PD-17 | Recuperar contraseña del panel por mail (programada: HU-54)         | Hueco detectado en la Etapa 0 |
 | PD-18 | WhatsApp al profesional por cada reserva, cancelación o cambio      | Decisión 2026-10-05           |
 | PD-19 | Límites del Lookbook según el plan del local                        | Pedido 2026-12-19             |
 | PD-20 | Pasar las fotos a Cloudflare R2 si la base queda chica              | Pedido 2026-12-19 (D13)       |
