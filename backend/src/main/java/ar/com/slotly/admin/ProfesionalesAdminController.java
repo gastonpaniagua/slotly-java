@@ -37,6 +37,7 @@ import ar.com.slotly.error.SlotlyException;
 import ar.com.slotly.error.ValidacionException;
 import ar.com.slotly.local.Local;
 import ar.com.slotly.local.LocalResolver;
+import ar.com.slotly.seguridad.CambioDeContrasenaService;
 
 // Profesionales del local y sus usuarios (HU-25). Solo el admin (/api/admin/**).
 @RestController
@@ -45,19 +46,24 @@ class ProfesionalesAdminController {
     private final LocalResolver localResolver;
     private final JdbcTemplate jdbc;
     private final PasswordEncoder encoder;
+    private final CambioDeContrasenaService contrasenas;
     private final Clock reloj;
 
-    ProfesionalesAdminController(LocalResolver localResolver, JdbcTemplate jdbc, PasswordEncoder encoder, Clock reloj) {
+    ProfesionalesAdminController(LocalResolver localResolver, JdbcTemplate jdbc, PasswordEncoder encoder,
+            CambioDeContrasenaService contrasenas, Clock reloj) {
         this.localResolver = localResolver;
         this.jdbc = jdbc;
         this.encoder = encoder;
+        this.contrasenas = contrasenas;
         this.reloj = reloj;
     }
 
     // usuarioEmail: el mail con el que entra al panel, o null si todavía no tiene usuario.
+    // puedeCambiarContrasena: si el admin le puede poner una nueva (HU-53). No en la demo, ni a un usuario admin o de baja.
     // turnosFuturos: cuántos turnos confirmados tiene por delante (para avisar antes de darlo de baja, CA3).
     record ProfesionalAdmin(UUID id, String nombre, @Schema(types = {"string", "null"}) String fotoUrl, boolean activo,
-            List<UUID> servicioIds, @Schema(types = {"string", "null"}) String usuarioEmail, int turnosFuturos) {
+            List<UUID> servicioIds, @Schema(types = {"string", "null"}) String usuarioEmail,
+            boolean puedeCambiarContrasena, int turnosFuturos) {
     }
 
     record ProfesionalRequest(
@@ -74,6 +80,11 @@ class ProfesionalesAdminController {
             @Pattern(regexp = "\\s*[^@\\s]+@[^@\\s]+\\.[^@\\s]+\\s*", message = "Revisá el mail.") String email,
             @NotBlank(message = "Ingresá una contraseña.")
             @Size(min = 8, max = 200, message = "La contraseña tiene que tener al menos 8 caracteres.") String password) {
+    }
+
+    record ContrasenaRequest(
+            @NotBlank(message = "Ingresá una contraseña.")
+            @Size(min = 8, max = 200, message = "La contraseña tiene que tener entre 8 y 200 caracteres.") String nueva) {
     }
 
     record BajaRequest(@NotNull Boolean confirmar) {
@@ -144,6 +155,16 @@ class ProfesionalesAdminController {
             throw new SlotlyException(HttpStatus.BAD_REQUEST, "VALIDACION", "Este profesional ya tiene usuario.");
         }
         return buscar(local, id);
+    }
+
+    @PostMapping("/api/admin/profesionales/{id}/contrasena")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Le pone una contraseña nueva a un profesional que se la olvidó y cierra sus sesiones (HU-53)")
+    void cambiarContrasena(@Parameter(hidden = true) @RequestHeader(HttpHeaders.HOST) String host,
+            @PathVariable UUID id, @Valid @RequestBody ContrasenaRequest pedido) {
+        UUID local = localResolver.resolver(host).getId();
+        buscar(local, id);
+        contrasenas.restablecer(local, id, pedido.nueva());
     }
 
     @GetMapping("/api/admin/profesionales/{id}/turnos-futuros")
@@ -220,6 +241,8 @@ class ProfesionalesAdminController {
         List<ProfesionalAdmin> encontrados = jdbc.query("""
                 SELECT p.id, p.nombre, p.foto_url, p.activo,
                        (SELECT u.email FROM usuario u WHERE u.local_id = p.local_id AND u.profesional_id = p.id) AS email,
+                       EXISTS (SELECT 1 FROM usuario u WHERE u.local_id = p.local_id AND u.profesional_id = p.id
+                          AND u.rol = 'profesional' AND u.activo) AS usuario_profesional,
                        (SELECT count(*) FROM turno t WHERE t.local_id = p.local_id AND t.profesional_id = p.id
                           AND t.tipo <> 'bloqueo' AND t.estado = 'confirmado' AND t.inicio > ?) AS futuros
                 FROM profesional p WHERE p.id = ? AND p.local_id = ?
@@ -230,7 +253,8 @@ class ProfesionalesAdminController {
                         JOIN servicio s ON s.local_id = ps.local_id AND s.id = ps.servicio_id
                         WHERE ps.profesional_id = ? ORDER BY s.orden, s.nombre
                         """, UUID.class, fila.getObject("id", UUID.class)),
-                fila.getString("email"), fila.getInt("futuros")),
+                fila.getString("email"), contrasenas.habilitado() && fila.getBoolean("usuario_profesional"),
+                fila.getInt("futuros")),
                 Timestamp.from(reloj.instant()), id, local);
         if (encontrados.isEmpty()) {
             throw noEncontrado();

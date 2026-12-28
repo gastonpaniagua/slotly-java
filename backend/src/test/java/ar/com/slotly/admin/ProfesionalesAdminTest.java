@@ -40,6 +40,7 @@ import ar.com.slotly.IntegrationTest;
 import ar.com.slotly.RelojDeTest;
 import ar.com.slotly.panel.PanelDeTest;
 import ar.com.slotly.seguridad.IntentosDeIngreso;
+import ar.com.slotly.seguridad.LimiteDePedidos;
 
 // HU-25 e imágenes (D10): profesionales, sus usuarios y fotos, contra la app completa.
 // Reloj: lunes 16/11/2026 a las 9:00 en Buenos Aires.
@@ -62,6 +63,9 @@ class ProfesionalesAdminTest {
     IntentosDeIngreso intentos;
 
     @Autowired
+    LimiteDePedidos limite;
+
+    @Autowired
     RelojDeTest reloj;
 
     UUID demoId;
@@ -73,6 +77,7 @@ class ProfesionalesAdminTest {
     void preparar() throws Exception {
         reloj.fijar(Instant.parse("2026-11-16T12:00:00Z"));
         intentos.reiniciar();
+        limite.reiniciar();
         BaseDeTest.vaciar(jdbc);
         demoId = jdbc.queryForObject("INSERT INTO local (nombre, subdominio) VALUES ('Demo', 'demo') RETURNING id", UUID.class);
         corteId = jdbc.queryForObject(
@@ -255,6 +260,141 @@ class ProfesionalesAdminTest {
         mockMvc.perform(multipart("/api/admin/imagenes").file(new MockMultipartFile("archivo", "f.png", "image/png", PNG))
                         .header(HttpHeaders.HOST, "demo.localhost").cookie(sesion).with(PanelDeTest.conCsrf()))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("HU-53 CA1 y CA3: el admin le pone una contraseña nueva; entra con esa, la anterior ya no sirve y sus sesiones se cierran")
+    void contrasenaNueva() throws Exception {
+        UUID carla = conUsuario("Carla", "carla@demo.com");
+        conUsuario("Dani", "dani@demo.com");
+        Cookie celular = PanelDeTest.ingresar(mockMvc, "demo", "carla@demo.com", "clave-inicial");
+        Cookie dani = PanelDeTest.ingresar(mockMvc, "demo", "dani@demo.com", "clave-inicial");
+
+        cambiarContrasena(carla, "clave-nueva-1").andExpect(status().isNoContent());
+
+        yo(celular).andExpect(status().isUnauthorized());
+        yo(dani).andExpect(status().isOk());
+        yo(admin).andExpect(status().isOk());
+        ingresar("carla@demo.com", "clave-inicial").andExpect(status().isUnauthorized());
+        ingresar("carla@demo.com", "clave-nueva-1").andExpect(status().isOk());
+        ingresar("dani@demo.com", "clave-inicial").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("HU-53 CA3: si quedó bloqueado por probar contraseñas, con la nueva entra sin esperar")
+    void contrasenaNuevaLevantaElBloqueo() throws Exception {
+        UUID carla = conUsuario("Carla", "carla@demo.com");
+        for (int i = 0; i < IntentosDeIngreso.MAXIMO_FALLOS; i++) {
+            ingresar("carla@demo.com", "no-me-acuerdo").andExpect(status().isUnauthorized());
+        }
+        ingresar("carla@demo.com", "clave-inicial").andExpect(status().isTooManyRequests());
+
+        cambiarContrasena(carla, "clave-nueva-1").andExpect(status().isNoContent());
+
+        ingresar("carla@demo.com", "clave-nueva-1").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("HU-53 CA2: la nueva tiene que tener entre 8 y 200 caracteres")
+    void contrasenaNuevaInvalida() throws Exception {
+        UUID carla = conUsuario("Carla", "carla@demo.com");
+
+        for (String nueva : new String[] {"", "1234567", "x".repeat(201)}) {
+            cambiarContrasena(carla, nueva)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errores[0].campo").value("nueva"));
+        }
+        ingresar("carla@demo.com", "clave-inicial").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("HU-53 CA4: no sirve para un usuario admin, aunque sea el propio y atienda")
+    void contrasenaDeUnAdmin() throws Exception {
+        UUID duenio = crearProfesional("Dueño");
+        jdbc.update("UPDATE usuario SET profesional_id = ? WHERE email = 'duenio@demo.com'", duenio);
+
+        puedeCambiar(duenio, false);
+        cambiarContrasena(duenio, "clave-nueva-1")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("USUARIO_ADMIN"));
+
+        yo(admin).andExpect(status().isOk());
+        ingresar("duenio@demo.com", CLAVE).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("HU-53: sin usuario o dado de baja no hay contraseña que cambiar")
+    void contrasenaSinUsuario() throws Exception {
+        UUID carla = crearProfesional("Carla");
+        puedeCambiar(carla, false);
+        cambiarContrasena(carla, "clave-nueva-1")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("SIN_USUARIO"));
+
+        UUID dani = conUsuario("Dani", "dani@demo.com");
+        puedeCambiar(dani, true);
+        enviar(post("/api/admin/profesionales/" + dani + "/baja"), "{\"confirmar\": true}").andExpect(status().isOk());
+        puedeCambiar(dani, false);
+        cambiarContrasena(dani, "clave-nueva-1")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("SIN_USUARIO"));
+    }
+
+    @Test
+    @DisplayName("HU-53 CA5: solo el admin y solo en su local; sin sesión, sin CSRF, como profesional o de otro local no se puede")
+    void contrasenaSinPermiso() throws Exception {
+        UUID carla = conUsuario("Carla", "carla@demo.com");
+        UUID dani = conUsuario("Dani", "dani@demo.com");
+        Cookie sesionDeDani = PanelDeTest.ingresar(mockMvc, "demo", "dani@demo.com", "clave-inicial");
+        UUID otra = jdbc.queryForObject("INSERT INTO local (nombre, subdominio) VALUES ('Otra', 'otra') RETURNING id", UUID.class);
+        UUID ajeno = jdbc.queryForObject("INSERT INTO profesional (local_id, nombre) VALUES (?, 'Ajeno') RETURNING id",
+                UUID.class, otra);
+        String hash = encoder.encode("clave-inicial");
+        jdbc.update("INSERT INTO usuario (local_id, email, password_hash, rol, profesional_id) VALUES (?, 'ajeno@otra.com', ?, 'profesional', ?)",
+                otra, hash, ajeno);
+
+        mockMvc.perform(pedidoDeContrasena(carla).with(PanelDeTest.conCsrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(pedidoDeContrasena(carla).cookie(admin)).andExpect(status().isForbidden());
+        for (UUID id : new UUID[] {carla, dani}) {
+            mockMvc.perform(pedidoDeContrasena(id).cookie(sesionDeDani).with(PanelDeTest.conCsrf()))
+                    .andExpect(status().isForbidden());
+        }
+        cambiarContrasena(ajeno, "clave-nueva-1").andExpect(status().isNotFound());
+
+        ingresar("carla@demo.com", "clave-inicial").andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT password_hash FROM usuario WHERE email = 'ajeno@otra.com'", String.class))
+                .isEqualTo(hash);
+    }
+
+    private UUID conUsuario(String nombre, String email) throws Exception {
+        UUID id = crearProfesional(nombre);
+        enviar(post("/api/admin/profesionales/" + id + "/usuario"),
+                "{\"email\": \"" + email + "\", \"password\": \"clave-inicial\"}").andExpect(status().isCreated());
+        return id;
+    }
+
+    private ResultActions cambiarContrasena(UUID profesional, String nueva) throws Exception {
+        return enviar(post("/api/admin/profesionales/" + profesional + "/contrasena"), "{\"nueva\": \"" + nueva + "\"}");
+    }
+
+    private static MockHttpServletRequestBuilder pedidoDeContrasena(UUID profesional) {
+        return post("/api/admin/profesionales/" + profesional + "/contrasena").header(HttpHeaders.HOST, "demo.localhost")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"nueva\": \"clave-nueva-1\"}");
+    }
+
+    private void puedeCambiar(UUID profesional, boolean esperado) throws Exception {
+        mockMvc.perform(get("/api/admin/profesionales").header(HttpHeaders.HOST, "demo.localhost").cookie(admin))
+                .andExpect(jsonPath("$[?(@.id == '" + profesional + "')].puedeCambiarContrasena", contains(esperado)));
+    }
+
+    private ResultActions ingresar(String email, String clave) throws Exception {
+        return mockMvc.perform(post("/api/panel/ingresar").header(HttpHeaders.HOST, "demo.localhost")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\": \"" + email + "\", \"password\": \"" + clave + "\"}").with(PanelDeTest.conCsrf()));
+    }
+
+    private ResultActions yo(Cookie sesion) throws Exception {
+        return mockMvc.perform(get("/api/panel/yo").header(HttpHeaders.HOST, "demo.localhost").cookie(sesion));
     }
 
     private UUID crearProfesional(String nombre) throws Exception {

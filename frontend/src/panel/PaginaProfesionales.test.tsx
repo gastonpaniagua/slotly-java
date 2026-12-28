@@ -3,8 +3,8 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  crearProfesional, crearUsuarioProfesional, darDeAlta, darDeBaja, editarProfesional, listarProfesionales,
-  listarServicios, subirImagen, turnosFuturosDe,
+  cambiarContrasenaProfesional, crearProfesional, crearUsuarioProfesional, darDeAlta, darDeBaja, editarProfesional,
+  listarProfesionales, listarServicios, subirImagen, turnosFuturosDe,
 } from '../api/admin'
 import type { ProfesionalAdmin, ServicioAdmin, UsuarioPanel } from '../api/tipos'
 import PaginaProfesionales from './PaginaProfesionales'
@@ -12,7 +12,7 @@ import { ContextoSesion } from './sesion'
 
 vi.mock('../api/admin', () => ({
   listarProfesionales: vi.fn(), listarServicios: vi.fn(), crearProfesional: vi.fn(), editarProfesional: vi.fn(),
-  crearUsuarioProfesional: vi.fn(), turnosFuturosDe: vi.fn(), darDeBaja: vi.fn(), darDeAlta: vi.fn(), subirImagen: vi.fn(),
+  crearUsuarioProfesional: vi.fn(), cambiarContrasenaProfesional: vi.fn(), turnosFuturosDe: vi.fn(), darDeBaja: vi.fn(), darDeAlta: vi.fn(), subirImagen: vi.fn(),
 }))
 
 const ADMIN: UsuarioPanel = { email: 'duenio@demo.com', rol: 'admin', profesionalId: null }
@@ -22,13 +22,16 @@ const SERVICIOS: ServicioAdmin[] = [
   { id: 'barba', nombre: 'Barba', descripcion: null, duracionMin: 20, precio: 5000, limpiezaMin: null, orden: 2, activo: true },
 ]
 const ANA: ProfesionalAdmin = {
-  id: 'ana', nombre: 'Ana', fotoUrl: null, activo: true, servicioIds: ['corte', 'barba'], usuarioEmail: 'ana@demo.com', turnosFuturos: 0,
+  id: 'ana', nombre: 'Ana', fotoUrl: null, activo: true, servicioIds: ['corte', 'barba'], usuarioEmail: 'ana@demo.com',
+  puedeCambiarContrasena: true, turnosFuturos: 0,
 }
 const BRUNO: ProfesionalAdmin = {
-  id: 'bruno', nombre: 'Bruno', fotoUrl: null, activo: true, servicioIds: ['barba'], usuarioEmail: null, turnosFuturos: 1,
+  id: 'bruno', nombre: 'Bruno', fotoUrl: null, activo: true, servicioIds: ['barba'], usuarioEmail: null,
+  puedeCambiarContrasena: false, turnosFuturos: 1,
 }
 const CARLA: ProfesionalAdmin = {
-  id: 'carla', nombre: 'Carla', fotoUrl: null, activo: false, servicioIds: [], usuarioEmail: null, turnosFuturos: 0,
+  id: 'carla', nombre: 'Carla', fotoUrl: null, activo: false, servicioIds: [], usuarioEmail: null,
+  puedeCambiarContrasena: false, turnosFuturos: 0,
 }
 
 beforeEach(() => {
@@ -37,6 +40,7 @@ beforeEach(() => {
   vi.mocked(crearProfesional).mockReset().mockResolvedValue({ estado: 'ok', datos: ANA })
   vi.mocked(editarProfesional).mockReset().mockResolvedValue({ estado: 'ok', datos: ANA })
   vi.mocked(crearUsuarioProfesional).mockReset()
+  vi.mocked(cambiarContrasenaProfesional).mockReset().mockResolvedValue({ estado: 'ok', datos: null })
   vi.mocked(turnosFuturosDe).mockReset()
   vi.mocked(darDeBaja).mockReset().mockResolvedValue({ estado: 'ok', datos: { ...BRUNO, activo: false } })
   vi.mocked(darDeAlta).mockReset().mockResolvedValue({ estado: 'ok', datos: { ...CARLA, activo: true } })
@@ -142,6 +146,56 @@ describe('Profesionales del local', () => {
 
     expect(await screen.findByText('Ese mail ya tiene un usuario en este local.')).toBeInTheDocument()
     expect(screen.getByLabelText('Mail')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  async function cambiarLaDeAna(nueva: string, repetida: string) {
+    fireEvent.click(within(await itemDe('Ana')).getByRole('button', { name: 'Cambiar contraseña' }))
+    fireEvent.change(screen.getByLabelText('Contraseña nueva'), { target: { value: nueva } })
+    fireEvent.change(screen.getByLabelText('Repetí la contraseña nueva'), { target: { value: repetida } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }))
+  }
+
+  it('HU-53 CA1: "Cambiar contraseña" le pone una nueva, avisa y cierra el formulario', async () => {
+    abrir()
+    await cambiarLaDeAna('clave-nueva-1', 'clave-nueva-1')
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Listo, cambiaste la contraseña de Ana.')
+    expect(cambiarContrasenaProfesional).toHaveBeenCalledWith('ana', 'clave-nueva-1')
+    expect(screen.queryByRole('form')).not.toBeInTheDocument()
+
+    fireEvent.click(within(await itemDe('Ana')).getByRole('button', { name: 'Editar' }))
+    expect(screen.queryByText(/cambiaste la contraseña/)).not.toBeInTheDocument()
+  })
+
+  it('HU-53 CA2: corta o mal repetida se avisa junto al campo, sin ir a la API', async () => {
+    abrir()
+    await cambiarLaDeAna('1234567', '1234567')
+    expect(screen.getByLabelText('Contraseña nueva')).toHaveAccessibleDescription('La contraseña tiene que tener al menos 8 caracteres.')
+
+    await cambiarLaDeAna('clave-nueva-1', 'clave-nueva-2')
+    expect(screen.getByLabelText('Repetí la contraseña nueva')).toHaveAccessibleDescription('Las dos contraseñas no coinciden.')
+    expect(cambiarContrasenaProfesional).not.toHaveBeenCalled()
+  })
+
+  it('HU-53 CA4 y CA6: el botón está solo en quienes la API dice que se puede', async () => {
+    vi.mocked(listarProfesionales).mockResolvedValue({
+      estado: 'ok', datos: [ANA, BRUNO, { ...ANA, id: 'duenio', nombre: 'Dueño', puedeCambiarContrasena: false }],
+    })
+    abrir()
+
+    expect(within(await itemDe('Ana')).getByRole('button', { name: 'Cambiar contraseña' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Cambiar contraseña' })).toHaveLength(1)
+  })
+
+  it('HU-53: si la API lo rechaza, muestra el motivo y el formulario sigue abierto', async () => {
+    vi.mocked(cambiarContrasenaProfesional).mockResolvedValue({
+      estado: 'error', codigo: 'SIN_USUARIO', mensaje: 'Este profesional no tiene un usuario activo del panel.',
+    })
+    abrir()
+    await cambiarLaDeAna('clave-nueva-1', 'clave-nueva-1')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('no tiene un usuario activo')
+    expect(screen.getByRole('form', { name: 'Cambiar la contraseña de Ana' })).toBeInTheDocument()
   })
 
   it('HU-25 CA3: con turnos por delante, la baja los muestra y pide confirmar', async () => {

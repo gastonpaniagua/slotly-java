@@ -113,6 +113,23 @@ class DemoPublicadaTest {
         assertThat(jdbc.queryForObject("SELECT password_hash FROM usuario", String.class)).isEqualTo(hash);
     }
 
+    @Test
+    @DisplayName("HU-53 CA6: en la demo tampoco se le cambia la contraseña a un profesional")
+    void noSeCambiaLaDeUnProfesional() {
+        String hash = encoder.encode("clave-publica");
+        UUID local = jdbc.queryForObject("SELECT id FROM local", UUID.class);
+        UUID bruno = jdbc.queryForObject("INSERT INTO profesional (local_id, nombre) VALUES (?, 'Bruno') RETURNING id",
+                UUID.class, local);
+        jdbc.update("""
+                INSERT INTO usuario (local_id, email, password_hash, rol, profesional_id)
+                VALUES (?, 'bruno@demo.com', ?, 'profesional', ?)
+                """, local, hash, bruno);
+
+        assertThatThrownBy(() -> contrasenas.restablecer(local, bruno, "una-clave-nueva"))
+                .hasMessageContaining("En la demo no se puede cambiar la contraseña.");
+        assertThat(jdbc.queryForObject("SELECT password_hash FROM usuario", String.class)).isEqualTo(hash);
+    }
+
     private HttpResponse<String> post(String ruta, String cuerpo) throws Exception {
         HttpRequest pedido = HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + ruta))
                 .header("Content-Type", "application/json")

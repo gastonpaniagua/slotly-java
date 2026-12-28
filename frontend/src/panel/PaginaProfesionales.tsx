@@ -1,8 +1,8 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 
 import {
-  crearProfesional, crearUsuarioProfesional, darDeAlta, darDeBaja, editarProfesional, listarProfesionales,
-  listarServicios, subirImagen, turnosFuturosDe,
+  cambiarContrasenaProfesional, crearProfesional, crearUsuarioProfesional, darDeAlta, darDeBaja, editarProfesional,
+  listarProfesionales, listarServicios, subirImagen, turnosFuturosDe,
 } from '../api/admin'
 import type { ResultadoGuardar } from '../api/panel'
 import type { ProfesionalAdmin, ServicioAdmin, TurnoFuturo } from '../api/tipos'
@@ -10,10 +10,14 @@ import { fechaLarga } from '../fechas'
 import EditorHorario from './EditorHorario'
 import { useSesion } from './sesion'
 
-// Lo que se está haciendo con un profesional: editarlo, darle usuario o confirmar su baja (con sus turnos).
+const LARGO_MINIMO = 8
+
+// Lo que se está haciendo con un profesional: editarlo, darle usuario, cambiarle la contraseña o confirmar su baja
+// (con sus turnos).
 type Accion =
   | { tipo: 'editar'; profesional: ProfesionalAdmin | null }
   | { tipo: 'usuario'; profesional: ProfesionalAdmin }
+  | { tipo: 'contrasena'; profesional: ProfesionalAdmin }
   | { tipo: 'horario'; profesional: ProfesionalAdmin }
   | { tipo: 'baja'; profesional: ProfesionalAdmin; turnos: TurnoFuturo[] }
 
@@ -25,6 +29,7 @@ function PaginaProfesionales() {
   const [error, setError] = useState<string | null>(null)
   const [intento, setIntento] = useState(0)
   const [accion, setAccion] = useState<Accion | null>(null)
+  const [listo, setListo] = useState<string | null>(null)
 
   useEffect(() => {
     let vigente = true
@@ -46,7 +51,13 @@ function PaginaProfesionales() {
     }
   }, [intento, sesionPerdida])
 
+  function empezar(nueva: Accion) {
+    setListo(null)
+    setAccion(nueva)
+  }
+
   function terminar() {
+    setListo(null)
     setAccion(null)
     setIntento((n) => n + 1)
   }
@@ -55,7 +66,7 @@ function PaginaProfesionales() {
   async function pedirBaja(profesional: ProfesionalAdmin) {
     const turnos = await turnosFuturosDe(profesional.id)
     if (turnos.estado === 'ok') {
-      setAccion({ tipo: 'baja', profesional, turnos: turnos.datos })
+      empezar({ tipo: 'baja', profesional, turnos: turnos.datos })
     } else if (turnos.estado === 'sin-sesion') {
       sesionPerdida()
     } else {
@@ -81,13 +92,14 @@ function PaginaProfesionales() {
       <div className="admin__barra">
         <h1 className="panel__titulo">Profesionales</h1>
         {accion === null && (
-          <button type="button" className="btn btn-primary" onClick={() => setAccion({ tipo: 'editar', profesional: null })}>
+          <button type="button" className="btn btn-primary" onClick={() => empezar({ tipo: 'editar', profesional: null })}>
             Nuevo profesional
           </button>
         )}
       </div>
 
       {error && <p className="reserva__aviso" role="alert">{error}</p>}
+      {listo && <p className="reserva__aviso" role="status">{listo}</p>}
 
       {accion?.tipo === 'editar' && (
         <FormularioProfesional profesional={accion.profesional} servicios={servicios}
@@ -95,6 +107,13 @@ function PaginaProfesionales() {
       )}
       {accion?.tipo === 'usuario' && (
         <FormularioUsuario profesional={accion.profesional} alGuardar={terminar} alCancelar={() => setAccion(null)} />
+      )}
+      {accion?.tipo === 'contrasena' && (
+        <FormularioContrasena key={accion.profesional.id} profesional={accion.profesional} alCancelar={() => setAccion(null)}
+          alGuardar={() => {
+            terminar()
+            setListo(`Listo, cambiaste la contraseña de ${accion.profesional.nombre}. Pasásela para que vuelva a entrar.`)
+          }} />
       )}
       {accion?.tipo === 'horario' && (
         <EditorHorario profesional={accion.profesional} alCerrar={terminar} />
@@ -130,12 +149,16 @@ function PaginaProfesionales() {
                 {profesional.activo ? (
                   <>
                     <button type="button" className="btn btn-secondary"
-                      onClick={() => setAccion({ tipo: 'editar', profesional })}>Editar</button>
+                      onClick={() => empezar({ tipo: 'editar', profesional })}>Editar</button>
                     <button type="button" className="btn btn-secondary"
-                      onClick={() => setAccion({ tipo: 'horario', profesional })}>Horario</button>
+                      onClick={() => empezar({ tipo: 'horario', profesional })}>Horario</button>
                     {profesional.usuarioEmail === null && (
                       <button type="button" className="btn btn-secondary"
-                        onClick={() => setAccion({ tipo: 'usuario', profesional })}>Crear usuario</button>
+                        onClick={() => empezar({ tipo: 'usuario', profesional })}>Crear usuario</button>
+                    )}
+                    {profesional.puedeCambiarContrasena && (
+                      <button type="button" className="btn btn-secondary"
+                        onClick={() => empezar({ tipo: 'contrasena', profesional })}>Cambiar contraseña</button>
                     )}
                     <button type="button" className="btn btn-secondary" onClick={() => pedirBaja(profesional)}>Dar de baja</button>
                   </>
@@ -151,7 +174,7 @@ function PaginaProfesionales() {
   )
 }
 
-// Qué hacer con el resultado de guardar, igual en los tres formularios.
+// Qué hacer con el resultado de guardar, igual en todos los formularios.
 function useManejarResultado() {
   const { sesionPerdida } = useSesion()
   return (resultado: ResultadoGuardar<unknown>, alGuardar: () => void, setErrores: (e: Record<string, string>) => void,
@@ -292,6 +315,65 @@ function FormularioUsuario({ profesional, alGuardar, alCancelar }: FormularioUsu
       {aviso && <p className="campo__error" role="alert">{aviso}</p>}
       <div className="turno__acciones">
         <button type="submit" className="btn btn-primary" disabled={enviando}>{enviando ? 'Creando…' : 'Crear usuario'}</button>
+        <button type="button" className="btn btn-secondary" onClick={alCancelar} disabled={enviando}>Cancelar</button>
+      </div>
+    </form>
+  )
+}
+
+type FormularioContrasenaProps = { profesional: ProfesionalAdmin; alGuardar: () => void; alCancelar: () => void }
+
+// HU-53: una contraseña nueva para quien se la olvidó. No pide la anterior: el admin no la conoce.
+function FormularioContrasena({ profesional, alGuardar, alCancelar }: FormularioContrasenaProps) {
+  const manejar = useManejarResultado()
+  const [nueva, setNueva] = useState('')
+  const [repetida, setRepetida] = useState('')
+  const [errores, setErrores] = useState<Record<string, string>>({})
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+
+  async function guardar(evento: FormEvent) {
+    evento.preventDefault()
+    setAviso(null)
+    if (nueva.length < LARGO_MINIMO) {
+      setErrores({ nueva: `La contraseña tiene que tener al menos ${LARGO_MINIMO} caracteres.` })
+      return
+    }
+    if (repetida !== nueva) {
+      setErrores({ repetida: 'Las dos contraseñas no coinciden.' })
+      return
+    }
+    setErrores({})
+    setEnviando(true)
+    const resultado = await cambiarContrasenaProfesional(profesional.id, nueva)
+    setEnviando(false)
+    manejar(resultado, alGuardar, setErrores, setAviso)
+  }
+
+  const titulo = `Cambiar la contraseña de ${profesional.nombre}`
+  return (
+    <form className="formulario admin__formulario" onSubmit={guardar} noValidate aria-label={titulo}>
+      <h2 className="mis-turnos__titulo">{titulo}</h2>
+      <p className="panel__texto">
+        Entra con {profesional.usuarioEmail}. La contraseña anterior deja de servir y se cierra su sesión en todos sus dispositivos.
+      </p>
+      <div className="campo">
+        <label className="campo__etiqueta" htmlFor="contrasena-nueva">Contraseña nueva</label>
+        <input id="contrasena-nueva" type="password" autoComplete="new-password" maxLength={200} value={nueva}
+          onChange={(e) => setNueva(e.target.value)} aria-invalid={Boolean(errores.nueva)} aria-describedby="contrasena-nueva-ayuda" />
+        {errores.nueva ? <p id="contrasena-nueva-ayuda" className="campo__error">{errores.nueva}</p>
+          : <p id="contrasena-nueva-ayuda" className="campo__ayuda">Al menos {LARGO_MINIMO} caracteres.</p>}
+      </div>
+      <div className="campo">
+        <label className="campo__etiqueta" htmlFor="contrasena-repetida">Repetí la contraseña nueva</label>
+        <input id="contrasena-repetida" type="password" autoComplete="new-password" maxLength={200} value={repetida}
+          onChange={(e) => setRepetida(e.target.value)} aria-invalid={Boolean(errores.repetida)}
+          aria-describedby={errores.repetida ? 'contrasena-repetida-ayuda' : undefined} />
+        {errores.repetida && <p id="contrasena-repetida-ayuda" className="campo__error">{errores.repetida}</p>}
+      </div>
+      {aviso && <p className="campo__error" role="alert">{aviso}</p>}
+      <div className="turno__acciones">
+        <button type="submit" className="btn btn-primary" disabled={enviando}>{enviando ? 'Cambiando…' : 'Guardar contraseña'}</button>
         <button type="button" className="btn btn-secondary" onClick={alCancelar} disabled={enviando}>Cancelar</button>
       </div>
     </form>

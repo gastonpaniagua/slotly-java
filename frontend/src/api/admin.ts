@@ -46,6 +46,11 @@ export function crearUsuarioProfesional(id: string, email: string, password: str
   return guardarEnElPanel(`/api/admin/profesionales/${id}/usuario`, 'POST', { email, password })
 }
 
+// HU-53: una contraseña nueva para un profesional que se la olvidó. La API cierra sus sesiones.
+export function cambiarContrasenaProfesional(id: string, nueva: string): Promise<ResultadoGuardar<null>> {
+  return guardarEnElPanel(`/api/admin/profesionales/${id}/contrasena`, 'POST', { nueva })
+}
+
 // CA3: antes de la baja, sus turnos por delante.
 export function turnosFuturosDe(id: string): Promise<ResultadoPanel<TurnoFuturo[]>> {
   return pedirDelPanel<TurnoFuturo[]>(`/api/admin/profesionales/${id}/turnos-futuros`)

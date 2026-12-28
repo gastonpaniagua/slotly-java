@@ -381,8 +381,14 @@
   font-weight: var(--fw-medium);
 }
 
+/* Un aviso arriba de la lista (Profesionales): sin esto queda pegado a la primera tarjeta. */
+.reserva__aviso + .admin__lista {
+  margin-top: var(--space-4);
+}
+
 .admin__acciones {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
