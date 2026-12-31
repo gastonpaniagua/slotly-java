@@ -114,7 +114,10 @@ class DemoPublicadaTest {
         assertThat(contrasenas.habilitado()).isFalse();
         assertThatThrownBy(() -> contrasenas.cambiar(admin, "clave-publica", "una-clave-nueva", "sesion"))
                 .hasMessageContaining("En la demo no se puede cambiar la contraseña.");
+        assertThatThrownBy(() -> contrasenas.cambiarMail(admin, "clave-publica", "otro@demo.com"))
+                .as("HU-55 CA7").hasMessageContaining("En la demo no se puede cambiar el mail.");
         assertThat(jdbc.queryForObject("SELECT password_hash FROM usuario", String.class)).isEqualTo(hash);
+        assertThat(jdbc.queryForObject("SELECT email FROM usuario", String.class)).isEqualTo("admin@demo.com");
     }
 
     @Test
@@ -132,7 +135,10 @@ class DemoPublicadaTest {
         assertThat(recuperacion.disponible()).as("HU-54 CA8: tampoco por mail").isFalse();
         assertThatThrownBy(() -> contrasenas.restablecer(local, bruno, "una-clave-nueva"))
                 .hasMessageContaining("En la demo no se puede cambiar la contraseña.");
+        assertThatThrownBy(() -> contrasenas.cambiarMailDe(local, bruno, "otro@demo.com"))
+                .as("HU-55 CA7").hasMessageContaining("En la demo no se puede cambiar el mail.");
         assertThat(jdbc.queryForObject("SELECT password_hash FROM usuario", String.class)).isEqualTo(hash);
+        assertThat(jdbc.queryForObject("SELECT email FROM usuario", String.class)).isEqualTo("bruno@demo.com");
     }
 
     private HttpResponse<String> post(String ruta, String cuerpo) throws Exception {

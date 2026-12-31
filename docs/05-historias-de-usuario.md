@@ -69,6 +69,7 @@ Contrato del trabajo de la v1. Sale de los docs 01 a 04 y de las decisiones del 
 | HU-52 | Cambiar mi contraseña                             | profesional y admin | Debería   | S      | —     | Hecha     |
 | HU-53 | Cambiarle la contraseña a un profesional          | admin               | Debería   | S      | —     | Hecha     |
 | HU-54 | Recuperar mi contraseña por mail                  | profesional y admin | Debería   | M      | —     | Hecha     |
+| HU-55 | Cambiar el mail de ingreso                        | profesional y admin | Debería   | S      | —     | Hecha     |
 
 La Etapa 9 (calidad, observabilidad y cierre) no agrega historias nuevas: cubre HU-03 CA6 y refuerza la cobertura de las anteriores (e2e, carga, logs, deploy).
 
@@ -76,7 +77,7 @@ La Etapa 10 (Lookbook) es la primera de la v1.1: suma HU-40 a HU-47 (pedido del 
 
 La Etapa 11 (rediseño de la home) se descartó el 2026-12-21 y no dejó historias. La Etapa 12 (Dashboard Pro) suma HU-48 a HU-51 (pedido del 2026-12-23).
 
-HU-52, HU-53 y HU-54 no son de ninguna etapa: salieron de la auditoría de seguridad del 2026-12-25.
+HU-52 a HU-55 no son de ninguna etapa: salieron de la auditoría de seguridad del 2026-12-25.
 
 ---
 
@@ -760,6 +761,21 @@ Prioridad: Debería · Tamaño: M · Etapa: — · Estado: Hecha
 - **CA8.** En la demo, o sin mail configurado, no se ofrece.
 
 Cubierta el 2026-12-28 con tests automáticos: `RecuperacionTest`, `EnvioDeMailsTest`, `DemoPublicadaTest` (CA8) y `Recuperar.test.tsx`. Envío real por Gmail probado a mano el 2026-12-30.
+
+### HU-55 · Cambiar el mail de ingreso
+
+Como **profesional o admin** quiero cambiar el mail con el que entro al panel, para no quedarme sin acceso ni sin forma de recuperar la contraseña si dejo de usar esa cuenta.
+Prioridad: Debería · Tamaño: S · Etapa: — · Estado: Hecha
+
+- **CA1.** Desde Mi cuenta cambio mi mail. Entro con el nuevo, el anterior deja de servir y mis sesiones siguen abiertas.
+- **CA2.** Me pide la contraseña actual. Después de 5 errores se frena 15 minutos, junto con el cambio de contraseña y sin bloquear el ingreso.
+- **CA3.** El mail tiene que estar bien escrito, ser distinto del actual y no estar usado por otro usuario del local.
+- **CA4.** Al cambiarlo se anulan los links para recuperar la contraseña que ya se habían pedido.
+- **CA5.** El admin le cambia el mail a un profesional desde Profesionales, sin contraseña. No sirve para un usuario admin.
+- **CA6.** Cada uno cambia solo el suyo. El de un profesional lo cambia solo el admin, y solo en su local.
+- **CA7.** En la demo no está disponible.
+
+Cubierta el 2026-12-31 con tests automáticos: `CuentaTest`, `ProfesionalesAdminTest`, `DemoPublicadaTest` (CA7), `PaginaCuenta.test.tsx` y `PaginaProfesionales.test.tsx`.
 
 ---
 

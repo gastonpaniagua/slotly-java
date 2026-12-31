@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,6 +22,7 @@ import ar.com.slotly.usuario.UsuarioSesion;
 // con la sesión abierta no se queda con la cuenta, y cierra las demás sesiones: si alguien había entrado, queda afuera.
 // La de un profesional que se la olvidó la pone el admin (HU-53). Y
 // quien se olvidó la suya la cambia con el link que le llega por mail (HU-54, RecuperacionService).
+// También el mail con el que se entra (HU-55), con las mismas reglas: es la mitad del ingreso, y ahí llega ese link.
 @Service
 public class CambioDeContrasenaService {
 
@@ -44,7 +46,35 @@ public class CambioDeContrasenaService {
 
     @Transactional
     public void cambiar(UsuarioSesion usuario, String actual, String nueva, String sesionActual) {
-        exigirHabilitado();
+        exigirHabilitado("la contraseña");
+        comprobarActual(usuario, actual);
+        if (nueva.equals(actual)) {
+            throw new ValidacionException("nueva", "Elegí una contraseña distinta de la actual.");
+        }
+
+        jdbc.update("UPDATE usuario SET password_hash = ? WHERE id = ? AND local_id = ?", encoder.encode(nueva),
+                usuario.id(), usuario.localId());
+        jdbc.update("DELETE FROM spring_session WHERE principal_name = ? AND session_id <> ?", usuario.getName(),
+                sesionActual);
+        anularLinks(usuario.id());
+    }
+
+    // El propio mail (HU-55). Pide la contraseña: con el mail cambiado, el link para recuperarla le llegaría a otro.
+    // Las sesiones siguen abiertas: la contraseña es la misma, y si se escribió mal todavía se puede corregir.
+    @Transactional
+    public void cambiarMail(UsuarioSesion usuario, String actual, String email) {
+        exigirHabilitado("el mail");
+        comprobarActual(usuario, actual);
+        ponerMail(usuario.localId(), usuario.id(), email);
+    }
+
+    // El mail de la base y no el de la sesión, que recuerda el que tenía al entrar.
+    public String mailDe(UsuarioSesion usuario) {
+        return jdbc.queryForObject("SELECT email FROM usuario WHERE id = ? AND local_id = ?", String.class,
+                usuario.id(), usuario.localId());
+    }
+
+    private void comprobarActual(UsuarioSesion usuario, String actual) {
         // La misma cuenta de 5 fallos que el login, pero aparte: equivocarse acá no bloquea el ingreso.
         String clave = claveDeLaCuenta(usuario.id());
         Optional<Duration> bloqueo = intentos.bloqueo(clave);
@@ -61,22 +91,26 @@ public class CambioDeContrasenaService {
             throw new ValidacionException("actual", "La contraseña actual no es correcta.");
         }
         intentos.registrarExito(clave);
-        if (nueva.equals(actual)) {
-            throw new ValidacionException("nueva", "Elegí una contraseña distinta de la actual.");
-        }
-
-        jdbc.update("UPDATE usuario SET password_hash = ? WHERE id = ? AND local_id = ?", encoder.encode(nueva),
-                usuario.id(), usuario.localId());
-        jdbc.update("DELETE FROM spring_session WHERE principal_name = ? AND session_id <> ?", usuario.getName(),
-                sesionActual);
-        anularLinks(usuario.id());
     }
 
     // El admin le pone una contraseña nueva a un profesional de su local (HU-53). No sirve para un usuario admin: sería
     // la forma de cambiar la propia, o la de otro admin, sin saber la actual.
     @Transactional
     public void restablecer(UUID localId, UUID profesionalId, String nueva) {
-        exigirHabilitado();
+        exigirHabilitado("la contraseña");
+        UsuarioDelProfesional usuario = usuarioDelProfesional(localId, profesionalId, "su contraseña se cambia");
+        ponerOtra(localId, usuario.id(), usuario.email(), nueva);
+    }
+
+    // El admin corrige el mail de un profesional de su local (HU-55), por ejemplo si perdió esa cuenta.
+    @Transactional
+    public void cambiarMailDe(UUID localId, UUID profesionalId, String email) {
+        exigirHabilitado("el mail");
+        UsuarioDelProfesional usuario = usuarioDelProfesional(localId, profesionalId, "su mail se cambia");
+        ponerMail(localId, usuario.id(), email);
+    }
+
+    private UsuarioDelProfesional usuarioDelProfesional(UUID localId, UUID profesionalId, String queSeCambia) {
         List<UsuarioDelProfesional> encontrados = jdbc.query("""
                 SELECT id, email, rol FROM usuario WHERE local_id = ? AND profesional_id = ? AND activo
                 """, (fila, n) -> new UsuarioDelProfesional(fila.getObject("id", UUID.class), fila.getString("email"),
@@ -88,16 +122,30 @@ public class CambioDeContrasenaService {
         UsuarioDelProfesional usuario = encontrados.get(0);
         if (UsuarioSesion.ADMIN.equals(usuario.rol())) {
             throw new SlotlyException(HttpStatus.CONFLICT, "USUARIO_ADMIN",
-                    "Es un usuario admin: su contraseña se cambia desde Mi cuenta.");
+                    "Es un usuario admin: " + queSeCambia + " desde Mi cuenta.");
         }
+        return usuario;
+    }
 
-        ponerOtra(localId, usuario.id(), usuario.email(), nueva);
+    private void ponerMail(UUID localId, UUID usuarioId, String email) {
+        String nuevo = email.trim().toLowerCase();
+        try {
+            int cambiados = jdbc.update("UPDATE usuario SET email = ? WHERE id = ? AND local_id = ? AND email <> ?",
+                    nuevo, usuarioId, localId, nuevo);
+            if (cambiados == 0) {
+                throw new ValidacionException("email", "Ese ya es el mail de la cuenta.");
+            }
+        } catch (DuplicateKeyException e) {
+            throw new ValidacionException("email", "Ese mail ya tiene un usuario en este local.");
+        }
+        // Un link pedido con el mail anterior quedó en esa casilla: no tiene que servir más.
+        anularLinks(usuarioId);
     }
 
     // La puso su dueño con el link del mail (HU-54). Quien llama ya comprobó el link; acá, solo el cambio.
     @Transactional
     public void recuperar(UUID localId, UUID usuarioId, String nueva) {
-        exigirHabilitado();
+        exigirHabilitado("la contraseña");
         String email = jdbc.queryForObject("SELECT email FROM usuario WHERE id = ? AND local_id = ?", String.class,
                 usuarioId, localId);
         ponerOtra(localId, usuarioId, email, nueva);
@@ -114,7 +162,7 @@ public class CambioDeContrasenaService {
         intentos.registrarExito(claveDeLaCuenta(usuarioId));
     }
 
-    // Con la contraseña recién cambiada, un link viejo del mail (HU-54) no tiene que poder cambiarla otra vez.
+    // Con la contraseña o el mail recién cambiados, un link viejo (HU-54) no tiene que poder cambiar la contraseña.
     private void anularLinks(UUID usuarioId) {
         jdbc.update("""
                 UPDATE recuperacion_contrasena SET estado = 'anulada'
@@ -125,10 +173,10 @@ public class CambioDeContrasenaService {
     private record UsuarioDelProfesional(UUID id, String email, String rol) {
     }
 
-    private void exigirHabilitado() {
+    private void exigirHabilitado(String que) {
         if (!habilitado()) {
             throw new SlotlyException(HttpStatus.CONFLICT, "NO_DISPONIBLE_EN_LA_DEMO",
-                    "En la demo no se puede cambiar la contraseña.");
+                    "En la demo no se puede cambiar " + que + ".");
         }
     }
 

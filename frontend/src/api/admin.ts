@@ -51,6 +51,11 @@ export function cambiarContrasenaProfesional(id: string, nueva: string): Promise
   return guardarEnElPanel(`/api/admin/profesionales/${id}/contrasena`, 'POST', { nueva })
 }
 
+// HU-55: el mail con el que un profesional entra al panel.
+export function cambiarMailProfesional(id: string, email: string): Promise<ResultadoGuardar<null>> {
+  return guardarEnElPanel(`/api/admin/profesionales/${id}/email`, 'POST', { email })
+}
+
 // CA3: antes de la baja, sus turnos por delante.
 export function turnosFuturosDe(id: string): Promise<ResultadoPanel<TurnoFuturo[]>> {
   return pedirDelPanel<TurnoFuturo[]>(`/api/admin/profesionales/${id}/turnos-futuros`)

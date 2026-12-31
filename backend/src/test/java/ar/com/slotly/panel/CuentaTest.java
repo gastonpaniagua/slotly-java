@@ -30,7 +30,7 @@ import ar.com.slotly.RelojDeTest;
 import ar.com.slotly.seguridad.IntentosDeIngreso;
 import ar.com.slotly.seguridad.LimiteDePedidos;
 
-// HU-52: cambiar la propia contraseña desde "Mi cuenta", contra la app completa.
+// HU-52 y HU-55: cambiar la propia contraseña o el mail desde "Mi cuenta", contra la app completa.
 @IntegrationTest
 class CuentaTest {
 
@@ -170,6 +170,102 @@ class CuentaTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(ANA))
                 .andExpect(jsonPath("$.puedeCambiarContrasena").value(true));
+    }
+
+    @Test
+    @DisplayName("HU-55 CA1: cambia su mail; entra con el nuevo, el anterior ya no sirve y las sesiones siguen con el nuevo")
+    void cambiaElMail() throws Exception {
+        Cookie compu = entrar(ANA, CLAVE);
+        Cookie celular = entrar(ANA, CLAVE);
+
+        cambiarMail(compu, CLAVE, "  Ana.Nueva@Demo.com ").andExpect(status().isNoContent());
+
+        for (Cookie sesion : new Cookie[] {compu, celular}) {
+            yo(sesion).andExpect(status().isOk()).andExpect(jsonPath("$.email").value("ana.nueva@demo.com"));
+        }
+        mockMvc.perform(get("/api/panel/cuenta").header(HttpHeaders.HOST, "demo.localhost").cookie(compu))
+                .andExpect(jsonPath("$.email").value("ana.nueva@demo.com"));
+        ingresar("ana.nueva@demo.com", CLAVE).andExpect(status().isOk());
+        ingresar(ANA, CLAVE).andExpect(status().isUnauthorized());
+        ingresar(DUENIO, CLAVE_DEL_DUENIO).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("HU-55 CA2: pide la contraseña actual, con los mismos 5 intentos que el cambio de contraseña")
+    void mailConLaActualMal() throws Exception {
+        Cookie sesion = entrar(ANA, CLAVE);
+        for (int i = 0; i < IntentosDeIngreso.MAXIMO_FALLOS; i++) {
+            cambiarMail(sesion, "mal-" + i, "otra@demo.com")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errores[0].campo").value("actual"));
+        }
+
+        cambiarMail(sesion, CLAVE, "otra@demo.com").andExpect(status().isTooManyRequests());
+        cambiar(sesion, CLAVE, NUEVA).andExpect(status().isTooManyRequests());
+        ingresar(ANA, CLAVE).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("HU-55 CA3: vacío, mal escrito, el mismo o el de otro usuario del local, no; el de otro local, sí")
+    void mailInvalido() throws Exception {
+        UUID otra = jdbc.queryForObject("INSERT INTO local (nombre, subdominio) VALUES ('Otra', 'otra') RETURNING id",
+                UUID.class);
+        crearUsuario(otra, "en-otra@demo.com", CLAVE, "admin", null);
+        Cookie sesion = entrar(ANA, CLAVE);
+
+        for (String email : new String[] {"", "ana", "ana@demo", "a na@demo.com", "a".repeat(120) + "@demo.com",
+                "ANA@demo.com", "Duenio@demo.com"}) {
+            cambiarMail(sesion, CLAVE, email)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errores[0].campo").value("email"));
+        }
+        yo(sesion).andExpect(jsonPath("$.email").value(ANA));
+
+        cambiarMail(sesion, CLAVE, "en-otra@demo.com").andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM usuario WHERE email = 'en-otra@demo.com'", Integer.class))
+                .isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("HU-55 CA4: al cambiarlo se anulan los links para recuperar la contraseña, solo los suyos")
+    void mailAnulaLosLinks() throws Exception {
+        jdbc.update("""
+                INSERT INTO recuperacion_contrasena (usuario_id, estado, enviar_en, creada_en, token_hash, vence_en)
+                SELECT id, 'enviada', now(), now(), 'hash-' || email, now() + interval '30 minutes' FROM usuario
+                """);
+
+        cambiarMail(entrar(ANA, CLAVE), CLAVE, "nueva@demo.com").andExpect(status().isNoContent());
+
+        assertThat(jdbc.queryForObject("SELECT estado FROM recuperacion_contrasena WHERE token_hash = ?", String.class,
+                "hash-" + ANA)).isEqualTo("anulada");
+        assertThat(jdbc.queryForObject("SELECT estado FROM recuperacion_contrasena WHERE token_hash = ?", String.class,
+                "hash-" + DUENIO)).isEqualTo("enviada");
+    }
+
+    @Test
+    @DisplayName("HU-55 CA6: sin sesión, en otro local o sin el token CSRF no se puede")
+    void mailSinPermiso() throws Exception {
+        jdbc.update("INSERT INTO local (nombre, subdominio) VALUES ('Otra', 'otra')");
+        Cookie sesion = entrar(ANA, CLAVE);
+
+        mockMvc.perform(pedidoDeMail("demo", CLAVE, "x@demo.com").with(PanelDeTest.conCsrf()))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(pedidoDeMail("otra", CLAVE, "x@demo.com").cookie(sesion).with(PanelDeTest.conCsrf()))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(pedidoDeMail("demo", CLAVE, "x@demo.com").cookie(sesion)).andExpect(status().isForbidden());
+
+        ingresar(ANA, CLAVE).andExpect(status().isOk());
+    }
+
+    private ResultActions cambiarMail(Cookie sesion, String actual, String email) throws Exception {
+        return mockMvc.perform(pedidoDeMail("demo", actual, email).cookie(sesion).with(PanelDeTest.conCsrf()));
+    }
+
+    private static MockHttpServletRequestBuilder pedidoDeMail(String subdominio, String actual, String email) {
+        return post("/api/panel/cuenta/email")
+                .header(HttpHeaders.HOST, subdominio + ".localhost")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"actual\": \"" + actual + "\", \"email\": \"" + email + "\"}");
     }
 
     private Cookie entrar(String email, String clave) throws Exception {

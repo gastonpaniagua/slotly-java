@@ -89,6 +89,14 @@
 
 /* Mi cuenta (HU-52): el mail, separado de lo que sigue. */
 .cuenta__email {
+  margin-bottom: var(--space-3);
+}
+
+.cuenta__email + .reserva__aviso {
+  margin-bottom: var(--space-3);
+}
+
+.cuenta__cambiar-mail {
   margin-bottom: var(--space-5);
 }
 

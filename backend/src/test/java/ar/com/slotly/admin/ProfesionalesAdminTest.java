@@ -366,6 +366,75 @@ class ProfesionalesAdminTest {
                 .isEqualTo(hash);
     }
 
+    @Test
+    @DisplayName("HU-55 CA5: el admin le cambia el mail a un profesional; entra con el nuevo y sus links se anulan")
+    void mailNuevo() throws Exception {
+        UUID carla = conUsuario("Carla", "carla@demo.com");
+        Cookie sesion = PanelDeTest.ingresar(mockMvc, "demo", "carla@demo.com", "clave-inicial");
+        jdbc.update("""
+                INSERT INTO recuperacion_contrasena (usuario_id, enviar_en, creada_en)
+                SELECT id, now(), now() FROM usuario WHERE email = 'carla@demo.com'
+                """);
+
+        cambiarMail(carla, " Carla.Nueva@demo.com").andExpect(status().isNoContent());
+
+        yo(sesion).andExpect(status().isOk()).andExpect(jsonPath("$.email").value("carla.nueva@demo.com"));
+        ingresar("carla.nueva@demo.com", "clave-inicial").andExpect(status().isOk());
+        ingresar("carla@demo.com", "clave-inicial").andExpect(status().isUnauthorized());
+        assertThat(jdbc.queryForObject("SELECT estado FROM recuperacion_contrasena", String.class)).isEqualTo("anulada");
+    }
+
+    @Test
+    @DisplayName("HU-55 CA3 y CA5: mal escrito o de otro usuario no; tampoco a un admin ni a quien no tiene usuario")
+    void mailNuevoInvalido() throws Exception {
+        UUID carla = conUsuario("Carla", "carla@demo.com");
+        for (String email : new String[] {"", "carla", "carla@demo.com", "duenio@demo.com"}) {
+            cambiarMail(carla, email)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errores[0].campo").value("email"));
+        }
+
+        cambiarMail(crearProfesional("Dani"), "dani@demo.com")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("SIN_USUARIO"));
+        UUID duenio = crearProfesional("Dueño");
+        jdbc.update("UPDATE usuario SET profesional_id = ? WHERE email = 'duenio@demo.com'", duenio);
+        cambiarMail(duenio, "otro@demo.com")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("USUARIO_ADMIN"));
+
+        ingresar("carla@demo.com", "clave-inicial").andExpect(status().isOk());
+        yo(admin).andExpect(jsonPath("$.email").value("duenio@demo.com"));
+    }
+
+    @Test
+    @DisplayName("HU-55 CA6: solo el admin y solo en su local")
+    void mailNuevoSinPermiso() throws Exception {
+        UUID carla = conUsuario("Carla", "carla@demo.com");
+        Cookie sesionDeCarla = PanelDeTest.ingresar(mockMvc, "demo", "carla@demo.com", "clave-inicial");
+        UUID otra = jdbc.queryForObject("INSERT INTO local (nombre, subdominio) VALUES ('Otra', 'otra') RETURNING id", UUID.class);
+        UUID ajeno = jdbc.queryForObject("INSERT INTO profesional (local_id, nombre) VALUES (?, 'Ajeno') RETURNING id",
+                UUID.class, otra);
+        jdbc.update("INSERT INTO usuario (local_id, email, password_hash, rol, profesional_id) VALUES (?, 'ajeno@otra.com', ?, 'profesional', ?)",
+                otra, encoder.encode("clave-inicial"), ajeno);
+
+        mockMvc.perform(pedidoDeMail(carla, "x@demo.com").with(PanelDeTest.conCsrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(pedidoDeMail(carla, "x@demo.com").cookie(admin)).andExpect(status().isForbidden());
+        mockMvc.perform(pedidoDeMail(carla, "x@demo.com").cookie(sesionDeCarla).with(PanelDeTest.conCsrf()))
+                .andExpect(status().isForbidden());
+        cambiarMail(ajeno, "x@demo.com").andExpect(status().isNotFound());
+
+        assertThat(jdbc.queryForList("SELECT email FROM usuario", String.class))
+                .containsExactlyInAnyOrder("duenio@demo.com", "carla@demo.com", "ajeno@otra.com");
+    }
+
+    private ResultActions cambiarMail(UUID profesional, String email) throws Exception {
+        return mockMvc.perform(pedidoDeMail(profesional, email).cookie(admin).with(PanelDeTest.conCsrf()));
+    }
+
+    private static MockHttpServletRequestBuilder pedidoDeMail(UUID profesional, String email) {
+        return post("/api/admin/profesionales/" + profesional + "/email").header(HttpHeaders.HOST, "demo.localhost")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"email\": \"" + email + "\"}");
+    }
+
     private UUID conUsuario(String nombre, String email) throws Exception {
         UUID id = crearProfesional(nombre);
         enviar(post("/api/admin/profesionales/" + id + "/usuario"),

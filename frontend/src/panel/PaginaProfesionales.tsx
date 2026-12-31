@@ -1,8 +1,8 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 
 import {
-  cambiarContrasenaProfesional, crearProfesional, crearUsuarioProfesional, darDeAlta, darDeBaja, editarProfesional,
-  listarProfesionales, listarServicios, subirImagen, turnosFuturosDe,
+  cambiarContrasenaProfesional, cambiarMailProfesional, crearProfesional, crearUsuarioProfesional, darDeAlta, darDeBaja,
+  editarProfesional, listarProfesionales, listarServicios, subirImagen, turnosFuturosDe,
 } from '../api/admin'
 import type { ResultadoGuardar } from '../api/panel'
 import type { ProfesionalAdmin, ServicioAdmin, TurnoFuturo } from '../api/tipos'
@@ -12,11 +12,12 @@ import { useSesion } from './sesion'
 
 const LARGO_MINIMO = 8
 
-// Lo que se está haciendo con un profesional: editarlo, darle usuario, cambiarle la contraseña o confirmar su baja
-// (con sus turnos).
+// Lo que se está haciendo con un profesional: editarlo, darle usuario, cambiarle el mail o la contraseña, o confirmar
+// su baja (con sus turnos).
 type Accion =
   | { tipo: 'editar'; profesional: ProfesionalAdmin | null }
   | { tipo: 'usuario'; profesional: ProfesionalAdmin }
+  | { tipo: 'mail'; profesional: ProfesionalAdmin }
   | { tipo: 'contrasena'; profesional: ProfesionalAdmin }
   | { tipo: 'horario'; profesional: ProfesionalAdmin }
   | { tipo: 'baja'; profesional: ProfesionalAdmin; turnos: TurnoFuturo[] }
@@ -108,6 +109,13 @@ function PaginaProfesionales() {
       {accion?.tipo === 'usuario' && (
         <FormularioUsuario profesional={accion.profesional} alGuardar={terminar} alCancelar={() => setAccion(null)} />
       )}
+      {accion?.tipo === 'mail' && (
+        <FormularioMail key={accion.profesional.id} profesional={accion.profesional} alCancelar={() => setAccion(null)}
+          alGuardar={(email) => {
+            terminar()
+            setListo(`Listo, ${accion.profesional.nombre} ahora entra al panel con ${email}. La contraseña sigue siendo la misma.`)
+          }} />
+      )}
       {accion?.tipo === 'contrasena' && (
         <FormularioContrasena key={accion.profesional.id} profesional={accion.profesional} alCancelar={() => setAccion(null)}
           alGuardar={() => {
@@ -157,8 +165,12 @@ function PaginaProfesionales() {
                         onClick={() => empezar({ tipo: 'usuario', profesional })}>Crear usuario</button>
                     )}
                     {profesional.puedeCambiarContrasena && (
-                      <button type="button" className="btn btn-secondary"
-                        onClick={() => empezar({ tipo: 'contrasena', profesional })}>Cambiar contraseña</button>
+                      <>
+                        <button type="button" className="btn btn-secondary"
+                          onClick={() => empezar({ tipo: 'mail', profesional })}>Cambiar mail</button>
+                        <button type="button" className="btn btn-secondary"
+                          onClick={() => empezar({ tipo: 'contrasena', profesional })}>Cambiar contraseña</button>
+                      </>
                     )}
                     <button type="button" className="btn btn-secondary" onClick={() => pedirBaja(profesional)}>Dar de baja</button>
                   </>
@@ -315,6 +327,47 @@ function FormularioUsuario({ profesional, alGuardar, alCancelar }: FormularioUsu
       {aviso && <p className="campo__error" role="alert">{aviso}</p>}
       <div className="turno__acciones">
         <button type="submit" className="btn btn-primary" disabled={enviando}>{enviando ? 'Creando…' : 'Crear usuario'}</button>
+        <button type="button" className="btn btn-secondary" onClick={alCancelar} disabled={enviando}>Cancelar</button>
+      </div>
+    </form>
+  )
+}
+
+type FormularioMailProps = { profesional: ProfesionalAdmin; alGuardar: (email: string) => void; alCancelar: () => void }
+
+// HU-55: otro mail para entrar al panel, por ejemplo si perdió esa cuenta. Arranca con el actual, para corregirlo.
+function FormularioMail({ profesional, alGuardar, alCancelar }: FormularioMailProps) {
+  const manejar = useManejarResultado()
+  const [email, setEmail] = useState(profesional.usuarioEmail ?? '')
+  const [errores, setErrores] = useState<Record<string, string>>({})
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+
+  async function guardar(evento: FormEvent) {
+    evento.preventDefault()
+    setAviso(null)
+    setErrores({})
+    setEnviando(true)
+    const nuevo = email.trim().toLowerCase()
+    const resultado = await cambiarMailProfesional(profesional.id, nuevo)
+    setEnviando(false)
+    manejar(resultado, () => alGuardar(nuevo), setErrores, setAviso)
+  }
+
+  const titulo = `Cambiar el mail de ${profesional.nombre}`
+  return (
+    <form className="formulario admin__formulario" onSubmit={guardar} noValidate aria-label={titulo}>
+      <h2 className="mis-turnos__titulo">{titulo}</h2>
+      <div className="campo">
+        <label className="campo__etiqueta" htmlFor="mail-nuevo">Mail</label>
+        <input id="mail-nuevo" type="email" autoComplete="off" maxLength={120} value={email}
+          onChange={(e) => setEmail(e.target.value)} aria-invalid={Boolean(errores.email)} aria-describedby="mail-nuevo-ayuda" />
+        {errores.email ? <p id="mail-nuevo-ayuda" className="campo__error">{errores.email}</p>
+          : <p id="mail-nuevo-ayuda" className="campo__ayuda">Con este mail entra al panel y recupera la contraseña.</p>}
+      </div>
+      {aviso && <p className="campo__error" role="alert">{aviso}</p>}
+      <div className="turno__acciones">
+        <button type="submit" className="btn btn-primary" disabled={enviando}>{enviando ? 'Cambiando…' : 'Guardar mail'}</button>
         <button type="button" className="btn btn-secondary" onClick={alCancelar} disabled={enviando}>Cancelar</button>
       </div>
     </form>

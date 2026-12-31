@@ -130,13 +130,18 @@ export async function guardarEnElPanel<T>(url: string, metodo: 'POST' | 'PUT' | 
   return { estado: 'error', mensaje: problema?.detail, codigo: problema?.codigo, problema: problema ?? undefined }
 }
 
-// HU-52: "Mi cuenta", con si se puede cambiar la contraseña (en la demo publicada, no).
+// HU-52: "Mi cuenta", con si se puede cambiar la contraseña y el mail (en la demo publicada, no).
 export function obtenerCuenta(): Promise<ResultadoPanel<CuentaPanel>> {
   return pedirDelPanel<CuentaPanel>('/api/panel/cuenta')
 }
 
 export function cambiarContrasena(actual: string, nueva: string): Promise<ResultadoGuardar<null>> {
   return guardarEnElPanel('/api/panel/cuenta/contrasena', 'POST', { actual, nueva })
+}
+
+// HU-55: el mail con el que se entra al panel.
+export function cambiarMail(actual: string, email: string): Promise<ResultadoGuardar<null>> {
+  return guardarEnElPanel('/api/panel/cuenta/email', 'POST', { actual, email })
 }
 
 // HU-54: si acá se puede recuperar la contraseña por mail (en la demo, no). Ante la duda, no se ofrece.

@@ -1,16 +1,19 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { cambiarContrasena, obtenerCuenta } from '../api/panel'
+import { cambiarContrasena, cambiarMail, obtenerCuenta } from '../api/panel'
 import PaginaCuenta from './PaginaCuenta'
 import { ContextoSesion } from './sesion'
 
-vi.mock('../api/panel', () => ({ cambiarContrasena: vi.fn(), obtenerCuenta: vi.fn() }))
+vi.mock('../api/panel', () => ({ cambiarContrasena: vi.fn(), cambiarMail: vi.fn(), obtenerCuenta: vi.fn() }))
 
 const sesionPerdida = vi.fn()
+const recargarUsuario = vi.fn()
 
 beforeEach(() => {
   sesionPerdida.mockReset()
+  recargarUsuario.mockReset()
+  vi.mocked(cambiarMail).mockReset().mockResolvedValue({ estado: 'ok', datos: null })
   vi.mocked(cambiarContrasena).mockReset().mockResolvedValue({ estado: 'ok', datos: null })
   vi.mocked(obtenerCuenta).mockReset()
     .mockResolvedValue({ estado: 'ok', datos: { email: 'ana@demo.com', puedeCambiarContrasena: true } })
@@ -18,7 +21,7 @@ beforeEach(() => {
 
 function abrir() {
   render(
-    <ContextoSesion.Provider value={{ usuario: { email: 'ana@demo.com', rol: 'profesional', profesionalId: 'ana' }, sesionPerdida }}>
+    <ContextoSesion.Provider value={{ usuario: { email: 'ana@demo.com', rol: 'profesional', profesionalId: 'ana' }, sesionPerdida, recargarUsuario }}>
       <PaginaCuenta />
     </ContextoSesion.Provider>,
   )
@@ -74,12 +77,59 @@ describe('Mi cuenta', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Demasiados intentos.')
   })
 
-  it('HU-52 CA6: en la demo avisa que no se puede y no muestra el formulario', async () => {
+  async function cambiarElMail(email: string, actual: string) {
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar mail' }))
+    completarMail(email, actual)
+  }
+
+  function completarMail(email: string, actual: string) {
+    fireEvent.change(screen.getByLabelText('Mail nuevo'), { target: { value: email } })
+    fireEvent.change(screen.getByLabelText('Tu contraseña'), { target: { value: actual } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar mail' }))
+  }
+
+  it('HU-55 CA1: cambia el mail, lo muestra y actualiza el encabezado', async () => {
+    abrir()
+    await cambiarElMail(' Ana.Nueva@demo.com ', 'clave-de-ana')
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Listo, desde ahora entrás al panel con ana.nueva@demo.com.')
+    expect(cambiarMail).toHaveBeenCalledWith('clave-de-ana', 'ana.nueva@demo.com')
+    expect(screen.getByText('ana.nueva@demo.com')).toBeInTheDocument()
+    expect(recargarUsuario).toHaveBeenCalled()
+    expect(screen.queryByRole('form', { name: 'Cambiar mail' })).not.toBeInTheDocument()
+  })
+
+  it('HU-55 CA2 y CA3: lo vacío se avisa sin ir a la API, y el error de la API va en su campo', async () => {
+    abrir()
+    await cambiarElMail(' ', '')
+    expect(screen.getByLabelText('Mail nuevo')).toHaveAccessibleDescription('Ingresá el mail nuevo.')
+    expect(screen.getByLabelText('Tu contraseña')).toHaveAccessibleDescription('Ingresá tu contraseña.')
+    expect(cambiarMail).not.toHaveBeenCalled()
+
+    vi.mocked(cambiarMail).mockResolvedValue({
+      estado: 'validacion', mensaje: 'x', errores: { email: 'Ese mail ya tiene un usuario en este local.' },
+    })
+    completarMail('bruno@demo.com', 'clave-de-ana')
+    expect(await screen.findByText('Ese mail ya tiene un usuario en este local.')).toBeInTheDocument()
+    expect(recargarUsuario).not.toHaveBeenCalled()
+  })
+
+  it('HU-55: "Cancelar" cierra el formulario sin cambiar nada', async () => {
+    abrir()
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar mail' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    expect(screen.queryByRole('form', { name: 'Cambiar mail' })).not.toBeInTheDocument()
+    expect(cambiarMail).not.toHaveBeenCalled()
+  })
+
+  it('HU-52 CA6 y HU-55 CA7: en la demo avisa que no se puede y no muestra el formulario', async () => {
     vi.mocked(obtenerCuenta).mockResolvedValue({ estado: 'ok', datos: { email: 'admin@demo.com', puedeCambiarContrasena: false } })
     abrir()
 
     expect(await screen.findByText(/En la demo no se puede cambiar la contraseña/)).toBeInTheDocument()
     expect(screen.queryByRole('form')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cambiar mail' })).not.toBeInTheDocument()
   })
 
   it('HU-16 CA7: si la sesión se cerró en otro lado, lleva al login', async () => {
