@@ -54,12 +54,17 @@ describe('ingresar', () => {
     expect(await ingresar('ana@demo.com', 'mal')).toEqual({ estado: 'invalido' })
   })
 
-  it('HU-16 CA3: DEMASIADOS_INTENTOS es "demasiados"', async () => {
-    document.cookie = 'XSRF-TOKEN=t; path=/'
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json(429, { codigo: 'DEMASIADOS_INTENTOS' })))
+  it.each([['900', 15], ['61', 2], ['30', 1], [null, null]])(
+    'HU-16 CA3: DEMASIADOS_INTENTOS con Retry-After %s es "demasiados", con %s minutos', async (segundos, minutos) => {
+      document.cookie = 'XSRF-TOKEN=t; path=/'
+      const respuesta = json(429, { codigo: 'DEMASIADOS_INTENTOS' })
+      if (segundos !== null) {
+        respuesta.headers.set('Retry-After', segundos)
+      }
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta))
 
-    expect(await ingresar('ana@demo.com', 'clave')).toEqual({ estado: 'demasiados' })
-  })
+      expect(await ingresar('ana@demo.com', 'clave')).toEqual({ estado: 'demasiados', minutos })
+    })
 
   it('si la API no responde, es "error"', async () => {
     document.cookie = 'XSRF-TOKEN=t; path=/'

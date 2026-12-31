@@ -13,8 +13,12 @@ type Props = {
 const MENSAJES = {
   vacio: 'Completá tu mail y tu contraseña.',
   invalido: 'Mail o contraseña incorrectos.',
-  demasiados: 'Demasiados intentos. Probá de nuevo en 15 minutos.',
   error: 'No pudimos conectarnos. Probá de nuevo.',
+}
+
+function avisoDeEspera(minutos: number | null): string {
+  const cuando = minutos === null ? 'en unos minutos' : minutos === 1 ? 'en 1 minuto' : `en ${minutos} minutos`
+  return `Demasiados intentos. Probá de nuevo ${cuando}.`
 }
 
 // El login del panel (HU-16), en /ingresar del subdominio del local.
@@ -71,7 +75,7 @@ function PaginaIngresar({ local }: Props) {
       return
     }
     setPassword('')
-    setError(MENSAJES[resultado.estado])
+    setError(resultado.estado === 'demasiados' ? avisoDeEspera(resultado.minutos) : MENSAJES[resultado.estado])
   }
 
   return (
