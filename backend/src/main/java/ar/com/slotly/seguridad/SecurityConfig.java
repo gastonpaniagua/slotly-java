@@ -27,6 +27,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(reglas -> reglas
                         .requestMatchers("/api/health", "/api/publico/**").permitAll()
                         .requestMatchers("/api/panel/ingresar", "/api/panel/salir").permitAll()
+                        // "Olvidé mi contraseña" (HU-54): quien la usa todavía no puede entrar.
+                        .requestMatchers("/api/panel/recuperacion", "/api/panel/recuperacion/contrasena").permitAll()
                         // Documentación de la API (springdoc): solo describe endpoints, no expone datos.
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         // HU-18 CA3: un profesional que usa un endpoint de admin recibe 403.

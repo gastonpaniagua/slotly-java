@@ -11,6 +11,8 @@ import PaginaCuenta from '../panel/PaginaCuenta'
 import PaginaLookbook from '../panel/lookbook/PaginaLookbook'
 import PaginaLocal from '../panel/PaginaLocal'
 import PaginaProfesionales from '../panel/PaginaProfesionales'
+import PaginaRecuperar from '../panel/PaginaRecuperar'
+import PaginaRestablecer from '../panel/PaginaRestablecer'
 import PaginaResumen from '../panel/PaginaResumen'
 import PaginaServicios from '../panel/PaginaServicios'
 import PanelConSesion from '../panel/PanelConSesion'
@@ -52,6 +54,8 @@ function SitioDelLocal({ local }: Props) {
         <Route path="entrar" element={<PaginaEntrar />} />
         {/* Panel (Etapa 5): el login y, con sesión, la agenda. */}
         <Route path="ingresar" element={<PaginaIngresar local={local} />} />
+        <Route path="recuperar" element={<PaginaRecuperar local={local} />} />
+        <Route path="restablecer" element={<PaginaRestablecer local={local} />} />
         <Route element={<PanelConSesion local={local} />}>
           <Route path="agenda" element={<PaginaAgenda local={local} />} />
           <Route path="cuenta" element={<PaginaCuenta />} />

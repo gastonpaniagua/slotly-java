@@ -17,9 +17,10 @@ import ar.com.slotly.error.SlotlyException;
 import ar.com.slotly.error.ValidacionException;
 import ar.com.slotly.usuario.UsuarioSesion;
 
-// Las dos formas de cambiar una contraseña del panel. La propia (HU-52) pide la actual, así quien encuentra una compu
+// Las formas de cambiar una contraseña del panel. La propia (HU-52) pide la actual, así quien encuentra una compu
 // con la sesión abierta no se queda con la cuenta, y cierra las demás sesiones: si alguien había entrado, queda afuera.
-// La de un profesional que se la olvidó la pone el admin (HU-53).
+// La de un profesional que se la olvidó la pone el admin (HU-53). Y
+// quien se olvidó la suya la cambia con el link que le llega por mail (HU-54, RecuperacionService).
 @Service
 public class CambioDeContrasenaService {
 
@@ -68,6 +69,7 @@ public class CambioDeContrasenaService {
                 usuario.id(), usuario.localId());
         jdbc.update("DELETE FROM spring_session WHERE principal_name = ? AND session_id <> ?", usuario.getName(),
                 sesionActual);
+        anularLinks(usuario.id());
     }
 
     // El admin le pone una contraseña nueva a un profesional de su local (HU-53). No sirve para un usuario admin: sería
@@ -89,12 +91,35 @@ public class CambioDeContrasenaService {
                     "Es un usuario admin: su contraseña se cambia desde Mi cuenta.");
         }
 
+        ponerOtra(localId, usuario.id(), usuario.email(), nueva);
+    }
+
+    // La puso su dueño con el link del mail (HU-54). Quien llama ya comprobó el link; acá, solo el cambio.
+    @Transactional
+    public void recuperar(UUID localId, UUID usuarioId, String nueva) {
+        exigirHabilitado();
+        String email = jdbc.queryForObject("SELECT email FROM usuario WHERE id = ? AND local_id = ?", String.class,
+                usuarioId, localId);
+        ponerOtra(localId, usuarioId, email, nueva);
+    }
+
+    // Para quien se la olvidó: cambia la contraseña y cierra todas sus sesiones.
+    private void ponerOtra(UUID localId, UUID usuarioId, String email, String nueva) {
         jdbc.update("UPDATE usuario SET password_hash = ? WHERE id = ? AND local_id = ?", encoder.encode(nueva),
-                usuario.id(), localId);
-        jdbc.update("DELETE FROM spring_session WHERE principal_name = ?", usuario.id().toString());
+                usuarioId, localId);
+        jdbc.update("DELETE FROM spring_session WHERE principal_name = ?", usuarioId.toString());
+        anularLinks(usuarioId);
         // Quien se la olvidó suele haber quedado bloqueado probando: con la nueva entra sin esperar 15 minutos.
-        intentos.registrarExito(IngresoService.claveDeIntentos(localId, usuario.email()));
-        intentos.registrarExito(claveDeLaCuenta(usuario.id()));
+        intentos.registrarExito(IngresoService.claveDeIntentos(localId, email));
+        intentos.registrarExito(claveDeLaCuenta(usuarioId));
+    }
+
+    // Con la contraseña recién cambiada, un link viejo del mail (HU-54) no tiene que poder cambiarla otra vez.
+    private void anularLinks(UUID usuarioId) {
+        jdbc.update("""
+                UPDATE recuperacion_contrasena SET estado = 'anulada'
+                WHERE usuario_id = ? AND estado IN ('pendiente', 'enviada')
+                """, usuarioId);
     }
 
     private record UsuarioDelProfesional(UUID id, String email, String rol) {

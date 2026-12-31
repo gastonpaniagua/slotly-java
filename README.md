@@ -123,6 +123,76 @@ La demo publicada es una sola app: la imagen del [`Dockerfile`](Dockerfile) trae
 
 Para armar y probar la imagen en la máquina (con los mismos 512 MB de Render): `docker build -t slotly .` en la raíz.
 
+## Mail para recuperar la contraseña
+
+"Olvidé mi contraseña" manda un link por mail. Si falta configurarlo en producción, la opción no aparece en el ingreso. En desarrollo, el mail se ve en la terminal de la API.
+
+**1. Preparar la cuenta.** Crear un Gmail solo para Slotly, activarle la verificación en dos pasos y generar una [contraseña de aplicación](https://myaccount.google.com/apppasswords) (16 letras).
+
+**2. Cargar las variables** en el servidor, o en `.env` para probar en la máquina propia. La clave nunca va al repo.
+
+| Variable | Valor |
+| --- | --- |
+| `SLOTLY_MAIL_USUARIO` | la cuenta de Gmail |
+| `SLOTLY_MAIL_CLAVE` | la contraseña de aplicación, sin espacios |
+| `SLOTLY_MAIL_REMITENTE` | opcional: otra dirección como remitente |
+| `SLOTLY_MAIL_HOST` y `SLOTLY_MAIL_PUERTO` | solo si no es Gmail (por defecto, `smtp.gmail.com` y `587`) |
+
+**3. Revisar el servidor:**
+
+- Tiene que permitir la salida por el puerto 587. El plan gratis de Render la bloquea.
+- Para un local real, `SPRING_PROFILES_ACTIVE` va en `prod`, sin `demo`: en la demo no se puede cambiar la contraseña.
+- `SLOTLY_URL_SITIO` tiene que ser la dirección real, porque con ella se arma el link.
+
+**Si el mail no llega:** mirar el correo no deseado y buscar en los logs "No se pudo mandar el mail de recuperación".
+
+## Último recurso: cambiar a mano la contraseña del dueño
+
+Solo si el mail no funciona o el dueño perdió esa cuenta. A un profesional se la cambia el admin desde **Profesionales → Cambiar contraseña**.
+
+**Antes de empezar,** confirmar que quien la pide es el dueño, llamando a un teléfono que ya se conozca. No alcanza con un mail o un mensaje.
+
+**1. Generar una contraseña provisoria en la máquina propia.** La base guarda solo un hash, y la app local sabe generarlo.
+
+1. Levantar Slotly y entrar a http://demo.localhost:5173/ingresar como `bruno@demo.com`.
+2. Tocar el mail, arriba, y poner una contraseña provisoria larga, que no se use en otro lado.
+3. En la raíz del repo, copiar el hash (empieza con `$argon2id$`):
+   ```powershell
+   docker compose exec db psql -U slotly -d slotly -tAc "SELECT password_hash FROM usuario WHERE email = 'bruno@demo.com'"
+   ```
+
+**2. Buscar al dueño en la base real,** con su subdominio y su mail. Tiene que salir una sola fila, con `rol` en `admin` y `activo` en verdadero. Si no, no seguir.
+
+```sql
+SELECT u.id, u.email, u.rol, u.activo, l.nombre
+FROM usuario u JOIN local l ON l.id = u.local_id
+WHERE l.subdominio = 'SUBDOMINIO' AND u.email = 'MAIL-EN-MINUSCULAS';
+```
+
+**3. Poner la provisoria.** También cierra sus sesiones y anula los links pendientes. Tiene que devolver una fila, con su mail.
+
+```sql
+WITH cambiado AS (
+  UPDATE usuario u SET password_hash = 'HASH-COPIADO'
+  FROM local l
+  WHERE l.id = u.local_id AND l.subdominio = 'SUBDOMINIO' AND u.email = 'MAIL-EN-MINUSCULAS'
+    AND u.rol = 'admin' AND u.activo
+  RETURNING u.id, u.email
+), sesiones AS (
+  DELETE FROM spring_session WHERE principal_name IN (SELECT id::text FROM cambiado)
+), links AS (
+  UPDATE recuperacion_contrasena SET estado = 'anulada'
+  WHERE usuario_id IN (SELECT id FROM cambiado) AND estado IN ('pendiente', 'enviada')
+)
+SELECT email AS cambiada FROM cambiado;
+```
+
+**4. Terminar.**
+
+1. Pasarle la provisoria por teléfono y pedirle que la cambie enseguida, tocando su mail en el panel.
+2. Si dice "Demasiados intentos", esperar 15 minutos.
+3. En la máquina propia, volver a poner `demo1234` como contraseña de Bruno.
+
 ## Convenciones
 
 - **Nombres:** el dominio va en castellano (`Turno`, `Profesional`, `reservar()`, `estado`) y los términos técnicos en inglés (`Controller`, `Repository`, `Response`, `health`).

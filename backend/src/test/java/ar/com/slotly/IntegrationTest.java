@@ -15,6 +15,6 @@ import org.springframework.context.annotation.Import;
 @SpringBootTest(properties = "slotly.trabajos.activos=false")
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, RelojDeTest.Config.class, CodigosEnviadosDeTest.Config.class,
-        MensajesEnviadosDeTest.Config.class})
+        MensajesEnviadosDeTest.Config.class, MailsEnviadosDeTest.Config.class})
 public @interface IntegrationTest {
 }

@@ -26,6 +26,7 @@ import ar.com.slotly.CodigosEnviadosDeTest;
 import ar.com.slotly.MensajesEnviadosDeTest;
 import ar.com.slotly.RelojDeTest;
 import ar.com.slotly.TestcontainersConfiguration;
+import ar.com.slotly.recuperacion.RecuperacionService;
 import ar.com.slotly.seguridad.CambioDeContrasenaService;
 import ar.com.slotly.seguridad.IntentosDeIngreso;
 import ar.com.slotly.seguridad.LimiteDePedidos;
@@ -55,6 +56,9 @@ class DemoPublicadaTest {
 
     @Autowired
     CambioDeContrasenaService contrasenas;
+
+    @Autowired
+    RecuperacionService recuperacion;
 
     @Autowired
     PasswordEncoder encoder;
@@ -125,6 +129,7 @@ class DemoPublicadaTest {
                 VALUES (?, 'bruno@demo.com', ?, 'profesional', ?)
                 """, local, hash, bruno);
 
+        assertThat(recuperacion.disponible()).as("HU-54 CA8: tampoco por mail").isFalse();
         assertThatThrownBy(() -> contrasenas.restablecer(local, bruno, "una-clave-nueva"))
                 .hasMessageContaining("En la demo no se puede cambiar la contraseña.");
         assertThat(jdbc.queryForObject("SELECT password_hash FROM usuario", String.class)).isEqualTo(hash);

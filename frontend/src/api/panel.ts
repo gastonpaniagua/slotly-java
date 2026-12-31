@@ -1,4 +1,4 @@
-import type { Agenda, CuentaPanel, UsuarioPanel } from './tipos'
+import type { Agenda, CuentaPanel, RecuperacionPanel, UsuarioPanel } from './tipos'
 
 // Pedidos del panel. La sesión viaja sola en la cookie httpOnly SLOTLY_SESION (el front no la ve ni la toca).
 // Lo que sí hace el front es el CSRF (D1): la API deja el token en la cookie XSRF-TOKEN y cada POST lo devuelve
@@ -137,6 +137,22 @@ export function obtenerCuenta(): Promise<ResultadoPanel<CuentaPanel>> {
 
 export function cambiarContrasena(actual: string, nueva: string): Promise<ResultadoGuardar<null>> {
   return guardarEnElPanel('/api/panel/cuenta/contrasena', 'POST', { actual, nueva })
+}
+
+// HU-54: si acá se puede recuperar la contraseña por mail (en la demo, no). Ante la duda, no se ofrece.
+export async function sePuedeRecuperar(): Promise<boolean> {
+  const resultado = await pedirDelPanel<RecuperacionPanel>('/api/panel/recuperacion')
+  return resultado.estado === 'ok' && resultado.datos.disponible
+}
+
+// HU-54: pide el link. "ok" no quiere decir que el mail tenga cuenta: la API responde siempre igual.
+export function pedirRecuperacion(email: string): Promise<ResultadoGuardar<null>> {
+  return guardarEnElPanel('/api/panel/recuperacion', 'POST', { email })
+}
+
+// HU-54: con el token del link, pone la contraseña nueva.
+export function restablecerContrasena(token: string, nueva: string): Promise<ResultadoGuardar<null>> {
+  return guardarEnElPanel('/api/panel/recuperacion/contrasena', 'POST', { token, nueva })
 }
 
 // Sube un archivo (multipart) con el token CSRF, para las imágenes del local (D10). Un 413 es un archivo enorme
