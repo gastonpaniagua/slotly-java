@@ -6,6 +6,7 @@ import java.util.UUID;
 
 // Lo que la sesión recuerda del usuario que entró. Se guarda serializado en spring_session_attributes, así que
 // lleva lo justo para decidir permisos sin ir a la base en cada pedido. Nunca la contraseña ni su hash.
+// email es el que tenía al entrar y puede haber cambiado (HU-55): para mostrarlo, CambioDeContrasenaService.mailDe.
 public record UsuarioSesion(UUID id, UUID localId, String email, String rol, UUID profesionalId)
         implements Principal, Serializable {
 

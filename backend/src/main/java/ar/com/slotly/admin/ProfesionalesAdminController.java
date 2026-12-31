@@ -59,7 +59,8 @@ class ProfesionalesAdminController {
     }
 
     // usuarioEmail: el mail con el que entra al panel, o null si todavía no tiene usuario.
-    // puedeCambiarContrasena: si el admin le puede poner una nueva (HU-53). No en la demo, ni a un usuario admin o de baja.
+    // puedeCambiarContrasena: si el admin le puede poner una nueva (HU-53) o cambiarle el mail (HU-55). No en la demo, ni
+    // a un usuario admin o de baja.
     // turnosFuturos: cuántos turnos confirmados tiene por delante (para avisar antes de darlo de baja, CA3).
     record ProfesionalAdmin(UUID id, String nombre, @Schema(types = {"string", "null"}) String fotoUrl, boolean activo,
             List<UUID> servicioIds, @Schema(types = {"string", "null"}) String usuarioEmail,
@@ -85,6 +86,11 @@ class ProfesionalesAdminController {
     record ContrasenaRequest(
             @NotBlank(message = "Ingresá una contraseña.")
             @Size(min = 8, max = 200, message = "La contraseña tiene que tener entre 8 y 200 caracteres.") String nueva) {
+    }
+
+    record MailRequest(
+            @NotBlank(message = "Ingresá el mail.") @Size(max = 120, message = "El mail es demasiado largo.")
+            @Pattern(regexp = "\\s*[^@\\s]+@[^@\\s]+\\.[^@\\s]+\\s*", message = "Revisá el mail.") String email) {
     }
 
     record BajaRequest(@NotNull Boolean confirmar) {
@@ -165,6 +171,16 @@ class ProfesionalesAdminController {
         UUID local = localResolver.resolver(host).getId();
         buscar(local, id);
         contrasenas.restablecer(local, id, pedido.nueva());
+    }
+
+    @PostMapping("/api/admin/profesionales/{id}/email")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Cambia el mail con el que un profesional entra al panel (HU-55)")
+    void cambiarMail(@Parameter(hidden = true) @RequestHeader(HttpHeaders.HOST) String host,
+            @PathVariable UUID id, @Valid @RequestBody MailRequest pedido) {
+        UUID local = localResolver.resolver(host).getId();
+        buscar(local, id);
+        contrasenas.cambiarMailDe(local, id, pedido.email());
     }
 
     @GetMapping("/api/admin/profesionales/{id}/turnos-futuros")

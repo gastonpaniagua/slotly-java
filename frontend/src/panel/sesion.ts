@@ -7,6 +7,8 @@ import type { UsuarioPanel } from '../api/tipos'
 export type SesionDelPanel = {
   usuario: UsuarioPanel
   sesionPerdida: () => void
+  // Vuelve a pedir el usuario, para que el encabezado muestre el mail recién cambiado (HU-55).
+  recargarUsuario?: () => void
 }
 
 export const ContextoSesion = createContext<SesionDelPanel | null>(null)

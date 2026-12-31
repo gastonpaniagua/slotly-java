@@ -42,6 +42,8 @@ function PanelConSesion({ local }: Props) {
     navegar(linkIngresar(aqui), { replace: true })
   }, [navegar, aqui])
 
+  const recargarUsuario = useCallback(() => setIntento((n) => n + 1), [])
+
   useEffect(() => {
     let vigente = true
     obtenerUsuario().then((resultado) => {
@@ -71,7 +73,7 @@ function PanelConSesion({ local }: Props) {
       <PantallaMensaje
         titulo="No pudimos cargar el panel"
         texto="Revisá tu conexión y probá de nuevo."
-        accion={{ texto: 'Probar de nuevo', alHacerClic: () => setIntento((n) => n + 1) }}
+        accion={{ texto: 'Probar de nuevo', alHacerClic: recargarUsuario }}
       />
     )
   }
@@ -80,7 +82,7 @@ function PanelConSesion({ local }: Props) {
   }
 
   return (
-    <ContextoSesion.Provider value={{ usuario: estado.usuario, sesionPerdida }}>
+    <ContextoSesion.Provider value={{ usuario: estado.usuario, sesionPerdida, recargarUsuario }}>
       <div className="panel">
         <header className="panel__encabezado">
           <p className="panel__local">{local.nombre}</p>

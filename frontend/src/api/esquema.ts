@@ -401,6 +401,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/panel/cuenta/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cambia el mail con el que entra el usuario de la sesión (HU-55) */
+        post: operations["cambiarMail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/panel/cuenta/contrasena": {
         parameters: {
             query?: never;
@@ -499,6 +516,23 @@ export interface paths {
         put?: never;
         /** Crea el usuario del panel de un profesional, con una contraseña inicial (HU-25 CA2) */
         post: operations["crearUsuario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/profesionales/{id}/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cambia el mail con el que un profesional entra al panel (HU-55) */
+        post: operations["cambiarMail_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1397,6 +1431,10 @@ export interface components {
             /** Format: uuid */
             profesionalId: string | null;
         };
+        CambiarMailRequest: {
+            actual: string;
+            email: string;
+        };
         CambiarContrasenaRequest: {
             actual: string;
             nueva: string;
@@ -1419,6 +1457,9 @@ export interface components {
         UsuarioRequest: {
             email: string;
             password: string;
+        };
+        MailRequest: {
+            email: string;
         };
         ContrasenaRequest: {
             nueva: string;
@@ -2473,6 +2514,28 @@ export interface operations {
             };
         };
     };
+    cambiarMail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambiarMailRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     cambiarContrasena: {
         parameters: {
             query?: never;
@@ -2654,6 +2717,30 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ProfesionalAdmin"];
                 };
+            };
+        };
+    };
+    cambiarMail_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

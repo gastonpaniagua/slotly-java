@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  cambiarContrasenaProfesional, crearProfesional, crearUsuarioProfesional, darDeAlta, darDeBaja, editarProfesional,
+  cambiarContrasenaProfesional, cambiarMailProfesional, crearProfesional, crearUsuarioProfesional, darDeAlta, darDeBaja, editarProfesional,
   listarProfesionales, listarServicios, subirImagen, turnosFuturosDe,
 } from '../api/admin'
 import type { ProfesionalAdmin, ServicioAdmin, UsuarioPanel } from '../api/tipos'
@@ -12,7 +12,7 @@ import { ContextoSesion } from './sesion'
 
 vi.mock('../api/admin', () => ({
   listarProfesionales: vi.fn(), listarServicios: vi.fn(), crearProfesional: vi.fn(), editarProfesional: vi.fn(),
-  crearUsuarioProfesional: vi.fn(), cambiarContrasenaProfesional: vi.fn(), turnosFuturosDe: vi.fn(), darDeBaja: vi.fn(), darDeAlta: vi.fn(), subirImagen: vi.fn(),
+  crearUsuarioProfesional: vi.fn(), cambiarContrasenaProfesional: vi.fn(), cambiarMailProfesional: vi.fn(), turnosFuturosDe: vi.fn(), darDeBaja: vi.fn(), darDeAlta: vi.fn(), subirImagen: vi.fn(),
 }))
 
 const ADMIN: UsuarioPanel = { email: 'duenio@demo.com', rol: 'admin', profesionalId: null }
@@ -41,6 +41,7 @@ beforeEach(() => {
   vi.mocked(editarProfesional).mockReset().mockResolvedValue({ estado: 'ok', datos: ANA })
   vi.mocked(crearUsuarioProfesional).mockReset()
   vi.mocked(cambiarContrasenaProfesional).mockReset().mockResolvedValue({ estado: 'ok', datos: null })
+  vi.mocked(cambiarMailProfesional).mockReset().mockResolvedValue({ estado: 'ok', datos: null })
   vi.mocked(turnosFuturosDe).mockReset()
   vi.mocked(darDeBaja).mockReset().mockResolvedValue({ estado: 'ok', datos: { ...BRUNO, activo: false } })
   vi.mocked(darDeAlta).mockReset().mockResolvedValue({ estado: 'ok', datos: { ...CARLA, activo: true } })
@@ -196,6 +197,34 @@ describe('Profesionales del local', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('no tiene un usuario activo')
     expect(screen.getByRole('form', { name: 'Cambiar la contraseña de Ana' })).toBeInTheDocument()
+  })
+
+  async function cambiarElMailDeAna(email: string) {
+    fireEvent.click(within(await itemDe('Ana')).getByRole('button', { name: 'Cambiar mail' }))
+    expect(screen.getByLabelText('Mail')).toHaveValue('ana@demo.com')
+    fireEvent.change(screen.getByLabelText('Mail'), { target: { value: email } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar mail' }))
+  }
+
+  it('HU-55 CA5: "Cambiar mail" arranca con el actual, lo cambia, avisa y cierra el formulario', async () => {
+    abrir()
+    await cambiarElMailDeAna(' Ana.Nueva@demo.com')
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Listo, Ana ahora entra al panel con ana.nueva@demo.com.')
+    expect(cambiarMailProfesional).toHaveBeenCalledWith('ana', 'ana.nueva@demo.com')
+    expect(screen.queryByRole('form')).not.toBeInTheDocument()
+  })
+
+  it('HU-55 CA3 y CA5: el error va en el campo, y el botón está solo en quienes se puede', async () => {
+    vi.mocked(cambiarMailProfesional).mockResolvedValue({
+      estado: 'validacion', mensaje: 'x', errores: { email: 'Ese mail ya tiene un usuario en este local.' },
+    })
+    abrir()
+    await cambiarElMailDeAna('bruno@demo.com')
+
+    expect(await screen.findByText('Ese mail ya tiene un usuario en este local.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Mail')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getAllByRole('button', { name: 'Cambiar mail' })).toHaveLength(1)
   })
 
   it('HU-25 CA3: con turnos por delante, la baja los muestra y pide confirmar', async () => {

@@ -29,6 +29,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import ar.com.slotly.local.LocalResolver;
+import ar.com.slotly.seguridad.CambioDeContrasenaService;
 import ar.com.slotly.seguridad.IngresoService;
 import ar.com.slotly.usuario.UsuarioSesion;
 
@@ -40,11 +41,14 @@ class SesionController {
     private final LocalResolver localResolver;
     private final IngresoService ingreso;
     private final SecurityContextRepository contextos;
+    private final CambioDeContrasenaService cuentas;
 
-    SesionController(LocalResolver localResolver, IngresoService ingreso, SecurityContextRepository contextos) {
+    SesionController(LocalResolver localResolver, IngresoService ingreso, SecurityContextRepository contextos,
+            CambioDeContrasenaService cuentas) {
         this.localResolver = localResolver;
         this.ingreso = ingreso;
         this.contextos = contextos;
+        this.cuentas = cuentas;
     }
 
     record IngresarRequest(
@@ -93,6 +97,6 @@ class SesionController {
     @GetMapping("/api/panel/yo")
     @Operation(summary = "El usuario de la sesión actual, o 401 si no hay sesión (HU-16 CA6)")
     UsuarioActual yo(@AuthenticationPrincipal UsuarioSesion usuario) {
-        return UsuarioActual.de(usuario);
+        return new UsuarioActual(cuentas.mailDe(usuario), usuario.rol(), usuario.profesionalId());
     }
 }
