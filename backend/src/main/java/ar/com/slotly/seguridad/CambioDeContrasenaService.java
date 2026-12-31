@@ -158,7 +158,7 @@ public class CambioDeContrasenaService {
         jdbc.update("DELETE FROM spring_session WHERE principal_name = ?", usuarioId.toString());
         anularLinks(usuarioId);
         // Quien se la olvidó suele haber quedado bloqueado probando: con la nueva entra sin esperar 15 minutos.
-        intentos.registrarExito(IngresoService.claveDeIntentos(localId, email));
+        intentos.olvidar(IngresoService.prefijoDeIntentos(localId, email));
         intentos.registrarExito(claveDeLaCuenta(usuarioId));
     }
 

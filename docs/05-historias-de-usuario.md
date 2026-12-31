@@ -281,7 +281,7 @@ Prioridad: Debe · Tamaño: M · Etapa: 5 · Estado: Hecha
 
 - **CA1.** Dado un usuario válido del local demo, cuando inicio sesión en `demo.localhost:5173/ingresar`, entonces entro a la agenda y la sesión queda en una cookie httpOnly.
 - **CA2.** Dado un mail inexistente o una contraseña incorrecta, cuando intento entrar, entonces veo el mismo mensaje "Mail o contraseña incorrectos" y la respuesta tarda lo mismo en los dos casos.
-- **CA3.** Dados 5 intentos fallidos seguidos para el mismo mail, cuando intento de nuevo, entonces recibo 429 durante 15 minutos.
+- **CA3.** Dados 5 intentos fallidos seguidos para el mismo mail desde la misma conexión, cuando intento de nuevo desde ahí, entonces recibo 429 durante 15 minutos. Desde otra conexión se puede entrar.
 - **CA4.** Dado un usuario del local A, cuando intenta iniciar sesión en el subdominio del local B, entonces falla con el mismo mensaje genérico.
 - **CA5.** Dada una sesión del local A, cuando la uso contra la API del local B, entonces recibo 401.
 - **CA6.** Dado que entro a cualquier página del panel sin sesión o con la sesión vencida (más de 7 días sin uso), cuando la abro, entonces me lleva al login y después del login vuelvo a la página que quería.
