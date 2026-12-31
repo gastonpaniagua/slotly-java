@@ -9,7 +9,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Component;
 
-// Frena a quien prueba contraseñas (HU-16 CA3): 5 fallos seguidos para el mismo mail bloquean ese mail 15 minutos.
+// Frena a quien prueba contraseñas (HU-16 CA3): 5 fallos seguidos para el mismo mail desde la misma conexión
+// lo bloquean ahí 15 minutos; desde otra se puede entrar, así nadie bloquea el mail de otro.
 // Igual que LimiteDePedidos: en memoria (un solo servidor en la v1) y con el reloj inyectable para los tests.
 @Component
 public class IntentosDeIngreso {
@@ -58,6 +59,11 @@ public class IntentosDeIngreso {
     // Entró bien: los fallos anteriores ya no cuentan ("seguidos").
     public void registrarExito(String clave) {
         porClave.remove(clave);
+    }
+
+    // Contraseña nueva: se olvidan los fallos de ese mail desde todas las conexiones.
+    public void olvidar(String prefijo) {
+        porClave.keySet().removeIf(clave -> clave.startsWith(prefijo));
     }
 
     // Para los tests: cada uno arranca sin fallos.

@@ -45,7 +45,8 @@ class IngresoServiceTest {
     void mailInexistenteTambienCompara() {
         when(usuarios.findByLocalIdAndEmailAndActivoTrue(any(), anyString())).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> ingreso.ingresar(local, "nadie@demo.com", "clave")).isInstanceOf(SlotlyException.class);
+        assertThatThrownBy(() -> ingreso.ingresar(local, "nadie@demo.com", "clave", "203.0.113.1"))
+            .isInstanceOf(SlotlyException.class);
 
         verify(encoder, times(1)).matches(anyString(), anyString());
     }
@@ -59,7 +60,8 @@ class IngresoServiceTest {
         clearInvocations(encoder);
         when(usuarios.findByLocalIdAndEmailAndActivoTrue(any(), anyString())).thenReturn(Optional.of(ana));
 
-        assertThatThrownBy(() -> ingreso.ingresar(local, "ana@demo.com", "otra")).isInstanceOf(SlotlyException.class);
+        assertThatThrownBy(() -> ingreso.ingresar(local, "ana@demo.com", "otra", "203.0.113.1"))
+            .isInstanceOf(SlotlyException.class);
 
         verify(encoder, times(1)).matches(anyString(), anyString());
     }

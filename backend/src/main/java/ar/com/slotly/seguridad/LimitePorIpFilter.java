@@ -49,7 +49,7 @@ class LimitePorIpFilter extends OncePerRequestFilter {
     }
 
     // Solo los POST de reserva (apartar y confirmar) y los de pedir y verificar códigos (HU-22): así nadie prueba
-    // teléfonos o códigos en masa desde una IP. También el ingreso al panel: IntentosDeIngreso frena por mail, y esto,
+    // teléfonos o códigos en masa desde una IP. También el ingreso al panel: IntentosDeIngreso frena cada mail, y esto,
     // a quien prueba muchos mails. Y pedir o usar el link para recuperar la contraseña (HU-54).
     // Las rutas están solo en addUrlPatterns, que las compara ya decodificadas. No volver a mirarlas acá con
     // getRequestURI(): viene sin decodificar, y /api/publico/%61partados se salteaba el límite.

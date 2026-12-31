@@ -68,7 +68,8 @@ class SesionController {
     @Operation(summary = "Inicia sesión en el panel del local del subdominio (HU-16)")
     UsuarioActual ingresar(@Parameter(hidden = true) @RequestHeader(HttpHeaders.HOST) String host,
             @Valid @RequestBody IngresarRequest pedido, HttpServletRequest request, HttpServletResponse response) {
-        UsuarioSesion usuario = ingreso.ingresar(localResolver.resolver(host), pedido.email(), pedido.password());
+        UsuarioSesion usuario = ingreso.ingresar(localResolver.resolver(host), pedido.email(), pedido.password(),
+                request.getRemoteAddr());
 
         // Si ya había una sesión (por ejemplo, la del token CSRF), cambia su id: un id que alguien conocía de antes
         // no sirve para entrar con este usuario (fijación de sesión).

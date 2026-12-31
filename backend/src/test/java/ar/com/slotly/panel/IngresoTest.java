@@ -153,6 +153,24 @@ class IngresoTest {
     }
 
     @Test
+    @DisplayName("HU-16 CA3: los fallos de otra conexión no bloquean al dueño del mail")
+    void otroNoBloqueaElMail() throws Exception {
+        fallarCincoVeces("ana@demo.com", "203.0.113.1");
+
+        ingresar("demo", "ana@demo.com", CLAVE, "203.0.113.1").andExpect(status().isTooManyRequests());
+        ingresar("demo", "ana@demo.com", CLAVE, "203.0.113.2").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("HU-16 CA3: cambiar de dirección dentro de la misma red IPv6 no saltea el bloqueo")
+    void mismaRedIpv6() throws Exception {
+        fallarCincoVeces("ana@demo.com", "2001:db8:0:1::1");
+
+        ingresar("demo", "ana@demo.com", CLAVE, "2001:db8:0:1::2").andExpect(status().isTooManyRequests());
+        ingresar("demo", "ana@demo.com", CLAVE, "2001:db8:0:2::1").andExpect(status().isOk());
+    }
+
+    @Test
     @DisplayName("HU-16 CA4: un usuario del local demo no puede entrar en el subdominio de otra (mismo mensaje genérico)")
     void otroLocalNoEntra() throws Exception {
         ingresar("otra", "ana@demo.com", CLAVE)
@@ -243,12 +261,26 @@ class IngresoTest {
                 .andExpect(status().isNotFound());
     }
 
+    private void fallarCincoVeces(String email, String ip) throws Exception {
+        for (int i = 0; i < IntentosDeIngreso.MAXIMO_FALLOS; i++) {
+            ingresar("demo", email, "mal", ip).andExpect(status().isUnauthorized());
+        }
+    }
+
     private ResultActions ingresar(String subdominio, String email, String password) throws Exception {
+        return ingresar(subdominio, email, password, "127.0.0.1");
+    }
+
+    private ResultActions ingresar(String subdominio, String email, String password, String ip) throws Exception {
         return mockMvc.perform(post("/api/panel/ingresar")
                 .header(HttpHeaders.HOST, subdominio + ".localhost")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\": \"" + email + "\", \"password\": \"" + password + "\"}")
-                .with(PanelDeTest.conCsrf()));
+                .with(PanelDeTest.conCsrf())
+                .with(pedido -> {
+                    pedido.setRemoteAddr(ip);
+                    return pedido;
+                }));
     }
 
     private ResultActions yo(String subdominio, Cookie sesion) throws Exception {

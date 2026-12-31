@@ -1,6 +1,9 @@
 package ar.com.slotly.seguridad;
 
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.time.Duration;
+import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,9 +40,9 @@ public class IngresoService {
         this.hashDeRelleno = encoder.encode(UUID.randomUUID().toString());
     }
 
-    public UsuarioSesion ingresar(Local local, String email, String password) {
+    public UsuarioSesion ingresar(Local local, String email, String password, String ip) {
         String mail = email.trim().toLowerCase();
-        String clave = claveDeIntentos(local.getId(), mail);
+        String clave = claveDeIntentos(local.getId(), mail, ip);
 
         // HU-16 CA3: bloqueado, ni se mira la contraseña (aunque esta vez sea la correcta).
         Optional<Duration> bloqueo = intentos.bloqueo(clave);
@@ -61,8 +64,27 @@ public class IngresoService {
         return UsuarioSesion.de(usuario.get());
     }
 
-    // Con qué clave se cuentan los fallos del ingreso. email: como está en la base, en minúsculas.
-    static String claveDeIntentos(UUID localId, String email) {
-        return localId + "|" + email;
+    // Con qué clave se cuentan los fallos del ingreso: por mail y conexión, así nadie bloquea el mail de otro.
+    static String claveDeIntentos(UUID localId, String email, String ip) {
+        return prefijoDeIntentos(localId, email) + red(ip);
+    }
+
+    // Lo que comparten las claves de un mail, venga de donde venga. email: como está en la base, en minúsculas.
+    static String prefijoDeIntentos(UUID localId, String email) {
+        return localId + "|" + email + "|";
+    }
+
+    // Una conexión IPv6 tiene millones de direcciones propias: cuenta su red (/64), o cambiando de dirección
+    // se saltearía el freno.
+    private static String red(String ip) {
+        if (!ip.contains(":")) {
+            return ip;
+        }
+        try {
+            byte[] partes = InetAddress.getByName(ip).getAddress();
+            return partes.length == 16 ? HexFormat.of().formatHex(partes, 0, 8) : ip;
+        } catch (UnknownHostException e) {
+            return ip;
+        }
     }
 }
