@@ -89,14 +89,15 @@ describe('Ingresar al panel', () => {
     expect(screen.getByLabelText('Mail')).toHaveValue('ana@demo.com')
   })
 
-  it('HU-16 CA3: con demasiados intentos lo dice', async () => {
-    vi.mocked(ingresar).mockResolvedValue({ estado: 'demasiados' })
-    abrir('/ingresar')
+  it.each([[15, 'en 15 minutos.'], [1, 'en 1 minuto.'], [null, 'en unos minutos.']])(
+    'HU-16 CA3: con demasiados intentos dice cuánto falta (%s)', async (minutos, cuando) => {
+      vi.mocked(ingresar).mockResolvedValue({ estado: 'demasiados', minutos })
+      abrir('/ingresar')
 
-    completarYEnviar('ana@demo.com', 'clave')
+      completarYEnviar('ana@demo.com', 'clave')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Demasiados intentos. Probá de nuevo en 15 minutos.')
-  })
+      expect(await screen.findByRole('alert')).toHaveTextContent(`Demasiados intentos. Probá de nuevo ${cuando}`)
+    })
 
   it('sin completar los campos no manda nada', () => {
     abrir('/ingresar')

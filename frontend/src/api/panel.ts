@@ -37,7 +37,8 @@ async function enviar(url: string, cuerpo?: unknown, metodo: 'POST' | 'PUT' | 'D
 export type ResultadoIngresar =
   | { estado: 'ok'; usuario: UsuarioPanel }
   | { estado: 'invalido' }
-  | { estado: 'demasiados' }
+  // minutos: cuánto falta para poder probar de nuevo; null si la API no lo dijo.
+  | { estado: 'demasiados'; minutos: number | null }
   | { estado: 'error' }
 
 // HU-16: entrar con mail y contraseña. "invalido" es el mismo para mail inexistente y contraseña mal (CA2).
@@ -52,10 +53,16 @@ export async function ingresar(email: string, password: string): Promise<Resulta
     case 'VALIDACION':
       return { estado: 'invalido' }
     case 'DEMASIADOS_INTENTOS':
-      return { estado: 'demasiados' }
+      return { estado: 'demasiados', minutos: minutosDeEspera(respuesta) }
     default:
       return { estado: 'error' }
   }
+}
+
+// La API dice en Retry-After cuántos segundos faltan. Para arriba: con 61 segundos, 2 minutos.
+function minutosDeEspera(respuesta: Response | null): number | null {
+  const segundos = Number(respuesta?.headers.get('Retry-After'))
+  return segundos > 0 ? Math.ceil(segundos / 60) : null
 }
 
 // HU-16 CA7: cierra la sesión en el servidor. Si falla la red no importa: el front igual vuelve al login.
