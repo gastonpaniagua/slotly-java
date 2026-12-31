@@ -2,18 +2,23 @@ package ar.com.slotly.usuario;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchException;
 
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import ar.com.slotly.BaseDeTest;
 import ar.com.slotly.IntegrationTest;
+import ar.com.slotly.error.ApiExceptionHandler;
 
 // Las reglas de la tabla usuario (V8) viven en la base. Se prueban con SQL directo contra Postgres real.
 @IntegrationTest
@@ -84,6 +89,22 @@ class UsuarioEnLaBaseTest {
         assertThatThrownBy(() -> insertarUsuario(localId, "ana@test.com", "demo1234", "admin", null))
             .isInstanceOf(DataIntegrityViolationException.class)
             .hasMessageContaining("usuario_password_hash_check");
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    @DisplayName("el log de un error inesperado dice qué regla falló, sin los datos de la persona")
+    void errorInesperadoSinDatosPersonales(CapturedOutput log) {
+        insertarUsuario(localId, "ana@test.com", HASH, "admin", null);
+
+        Exception repetido = catchException(() -> insertarUsuario(localId, "ana@test.com", HASH, "admin", null));
+        Exception sinAgenda = catchException(() -> insertarUsuario(localId, "pro@test.com", HASH, "profesional", null));
+        new ApiExceptionHandler().manejarInesperado(repetido);
+        new ApiExceptionHandler().manejarInesperado(sinAgenda);
+
+        assertThat(log.getAll())
+            .contains("Error inesperado", "usuario_local_id_email_key", "usuario_profesional_con_agenda")
+            .doesNotContain("ana@test.com", "pro@test.com", HASH);
     }
 
     private void insertarUsuario(UUID local, String email, String hash, String rol, UUID profesionalId) {
