@@ -190,7 +190,7 @@ SELECT email AS cambiada FROM cambiado;
 **4. Terminar.**
 
 1. Pasarle la provisoria por teléfono y pedirle que la cambie enseguida, tocando su mail en el panel.
-2. Si dice "Demasiados intentos", esperar 15 minutos.
+2. Si dice "Demasiados intentos", esperar lo que indique el mensaje.
 3. En la máquina propia, volver a poner `demo1234` como contraseña de Bruno.
 
 ## Convenciones
