@@ -215,6 +215,7 @@ Prioridad: Debe · Tamaño: M · Etapa: 4 · Estado: Hecha
 - **CA7.** Dado que recargo la pantalla de confirmación, cuando vuelve a cargar, entonces veo el mismo turno y no se crea otro.
 - **CA8.** Dado que el turno se guardó, cuando miro la base, entonces la duración y el precio de cada servicio quedaron copiados en el turno.
 - **CA9.** Dado que reservé, cuando vuelvo a la web del local en el mismo navegador, entonces mis datos (nombre y teléfono) aparecen precargados y tengo un acceso a "Mi turno".
+- **CA10.** Dado que elegí "Transferencia" y el local tiene WhatsApp y alias o CBU, cuando veo mi turno confirmado, entonces puedo tocar "Enviar comprobante por WhatsApp" y se abre el chat con el local con los datos del turno ya escritos.
 
 ### HU-11 · Apartado mientras completo mis datos
 
