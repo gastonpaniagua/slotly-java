@@ -72,6 +72,8 @@ class AgendaService {
             @Schema(types = {"string", "null"}) String motivo,
             // Si ya empezó: recién ahí se puede marcar si vino (HU-30 CA2).
             boolean yaEmpezo,
+            // Si ya se marcó y la marca todavía se puede cambiar (HU-30 CA3).
+            boolean corregible,
             // HU-39: los mensajes al cliente y cómo van (los descartados no: nunca se iban a mandar).
             List<MensajeDelTurno> mensajes) {
     }
@@ -162,7 +164,7 @@ class AgendaService {
             return List.of();
         }
         return jdbc.query("""
-                SELECT t.id, t.profesional_id, t.tipo, t.estado, t.inicio, t.fin, t.forma_pago, t.nota, t.motivo,
+                SELECT t.id, t.profesional_id, t.tipo, t.estado, t.inicio, t.fin, t.forma_pago, t.nota, t.motivo, t.marcado_en,
                        c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
                        ARRAY(SELECT s.nombre FROM turno_servicio ts
                              JOIN servicio s ON s.local_id = ts.local_id AND s.id = ts.servicio_id
@@ -183,14 +185,24 @@ class AgendaService {
                 local.getId(), ids.toArray(UUID[]::new), Timestamp.from(hasta), Timestamp.from(desde));
     }
 
+    // HU-30 CA3: el día del turno, o el día en que se marcó (uno viejo se puede marcar tarde), en hora del local.
+    static boolean sePuedeCorregir(Instant inicio, Timestamp marcadoEn, ZoneId zona, Instant ahora) {
+        LocalDate hoy = LocalDate.ofInstant(ahora, zona);
+        return LocalDate.ofInstant(inicio, zona).equals(hoy)
+                || marcadoEn != null && LocalDate.ofInstant(marcadoEn.toInstant(), zona).equals(hoy);
+    }
+
     private static TurnoDeAgenda turno(ResultSet fila, ZoneId zona, Instant ahora) throws SQLException {
         Array servicios = fila.getArray("servicios");
+        String estado = fila.getString("estado");
+        Instant inicio = fila.getTimestamp("inicio").toInstant();
+        boolean marcado = "completado".equals(estado) || "ausente".equals(estado);
         return new TurnoDeAgenda(
                 fila.getObject("id", UUID.class),
                 fila.getObject("profesional_id", UUID.class),
                 fila.getString("tipo"),
-                fila.getString("estado"),
-                LocalDateTime.ofInstant(fila.getTimestamp("inicio").toInstant(), zona),
+                estado,
+                LocalDateTime.ofInstant(inicio, zona),
                 LocalDateTime.ofInstant(fila.getTimestamp("fin").toInstant(), zona),
                 fila.getString("cliente_nombre"),
                 fila.getString("cliente_telefono"),
@@ -198,7 +210,8 @@ class AgendaService {
                 fila.getString("forma_pago"),
                 fila.getString("nota"),
                 fila.getString("motivo"),
-                !fila.getTimestamp("inicio").toInstant().isAfter(ahora),
+                !inicio.isAfter(ahora),
+                marcado && sePuedeCorregir(inicio, fila.getTimestamp("marcado_en"), zona, ahora),
                 Arrays.stream((String[]) fila.getArray("mensajes").getArray())
                         .map(m -> new MensajeDelTurno(m.substring(0, m.indexOf(':')), m.substring(m.indexOf(':') + 1)))
                         .toList());

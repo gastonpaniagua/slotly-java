@@ -34,7 +34,8 @@ export function formatearDuracion(minutos: number): string {
 }
 
 // Link para escribirle al local por WhatsApp. El número viene en formato internacional (+5493534000000);
-// wa.me lo quiere solo con dígitos.
-export function linkDeWhatsApp(numero: string): string {
-  return `https://wa.me/${numero.replace(/\D/g, '')}`
+// wa.me lo quiere solo con dígitos. Con mensaje, el chat se abre con ese texto ya escrito, sin mandarlo.
+export function linkDeWhatsApp(numero: string, mensaje?: string): string {
+  const link = `https://wa.me/${numero.replace(/\D/g, '')}`
+  return mensaje ? `${link}?text=${encodeURIComponent(mensaje)}` : link
 }

@@ -460,7 +460,7 @@ Prioridad: Debe · Tamaño: S · Etapa: 7 · Estado: Hecha
 
 - **CA1.** Dado un turno que ya empezó, cuando lo marco "vino" o "no vino", entonces cambia su estado y se actualiza el contador del cliente.
 - **CA2.** Dado un turno que todavía no empezó, cuando intento marcarlo, entonces no se permite.
-- **CA3.** Dado un turno marcado por error, cuando lo cambio el mismo día, entonces se corrige el estado y el contador.
+- **CA3.** Dado un turno marcado por error, cuando lo cambio el día del turno o el día en que lo marqué, entonces se corrige el estado y el contador.
 
 Cubierta el 2026-11-16 con tests y casos manuales (CP-HU30-01 a 03).
 
@@ -492,7 +492,7 @@ Cubierta el 2026-11-16 con tests y casos manuales (CP-HU32-01 a 04). CA1: a mano
 Como **admin** quiero ver los turnos de hoy y de la semana, los ingresos estimados y las faltas para tener una idea rápida de cómo viene el local.
 Prioridad: Podría · Tamaño: S · Etapa: 7 · Estado: Hecha
 
-- **CA1.** Dados los turnos de la semana, cuando abro el resumen, entonces veo cantidad de turnos de hoy y de la semana, suma de precios copiados de los no cancelados y cantidad de "no vino".
+- **CA1.** Dados los turnos de la semana, cuando abro el resumen, entonces veo cantidad de turnos de hoy y de la semana, suma de precios copiados sin contar cancelados ni faltas, y cantidad de "no vino".
 
 Cubierta el 2026-11-16 con tests y casos manuales (CP-HU33-01). El 403 para un profesional queda en `ResumenAdminTest`.
 
@@ -680,8 +680,8 @@ Prioridad: Debería · Tamaño: L · Etapa: 12 · Estado: En curso
 
 - **CA1.** Dado el dashboard, cuando elijo Hoy, Esta semana, Este mes, Mes pasado o un rango propio de hasta 366 días, entonces todo lo que veo corresponde a esos días, en hora del local. Un rango al revés o más largo avisa y no se pide.
 - **CA2.** Dados los turnos del período, cuando miro las tarjetas, entonces veo ingresos completados y estimados por separado, turnos, ticket promedio, ausentismo, plata perdida por ausencias, cancelaciones y clientes nuevos. Sin datos para un porcentaje o promedio, veo "—".
-- **CA3.** Dado un período en curso, cuando miro el cambio contra el anterior, entonces se comparan los mismos días transcurridos: el 10 de diciembre, contra el 1 al 10 de noviembre.
-- **CA4.** Dados turnos terminados que nadie marcó, cuando abro el dashboard, entonces me avisa cuántos son, con un link a la agenda.
+- **CA3.** Dado un período en curso, cuando miro el cambio contra el anterior, entonces se comparan los mismos días transcurridos: el 10 de diciembre, contra el 1 al 10 de noviembre, hasta la misma hora.
+- **CA4.** Dados turnos terminados que nadie marcó, cuando abro el dashboard, entonces veo los de cualquier fecha, aunque no sean del período elegido, y los marco "vino" o "no vino" ahí mismo.
 - **CA5.** Dado el gráfico, cuando elijo ingresos o turnos, entonces lo veo por día, o por semana si el rango supera los 62 días, y puedo leer los mismos datos en una tabla.
 - **CA6.** Dados los turnos no cancelados, cuando miro el final de la página, entonces veo los 5 servicios más pedidos y en qué días y horas empiezan más turnos.
 
@@ -692,7 +692,7 @@ Prioridad: Debería · Tamaño: M · Etapa: 12 · Estado: En curso
 
 - **CA1.** Dado el período, cuando miro la tabla, entonces veo por profesional sus turnos realizados, los que no vinieron, lo facturado, su comisión y cuánto pagarle. Uno dado de baja aparece solo si tuvo turnos en el período.
 - **CA2.** Dado un profesional, cuando toco su porcentaje y lo cambio (0 a 100, hasta dos decimales, o vacío para dejarlo sin definir), entonces los números se actualizan.
-- **CA3.** Dado un turno marcado como "vino" con una comisión, cuando después cambio el porcentaje, entonces ese turno conserva el que tenía.
+- **CA3.** Dado un turno marcado como "vino" con una comisión, cuando después cambio el porcentaje, entonces ese turno conserva el que tenía. La primera comisión que defino alcanza también a los turnos ya completados sin comisión.
 
 ### HU-50 · Exportar el período
 

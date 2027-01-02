@@ -252,7 +252,7 @@ function ContenidoDeLaAgenda({ agenda, dias, profesionales, conTituloPorDia, acc
                 {/* HU-17 CA4: un día de trabajo sin turnos lo dice; no es un error. */}
                 {hayTurnos && (
                   <ul className="agenda__lista">
-                    {items.map((item) => <Item key={claveDe(item)} item={item} acciones={acciones} hoy={agenda.hoy} />)}
+                    {items.map((item) => <Item key={claveDe(item)} item={item} acciones={acciones} />)}
                   </ul>
                 )}
                 {!hayTurnos && franjas.length > 0 && <p className="agenda__vacio">Sin turnos</p>}
@@ -274,7 +274,7 @@ function claveDe(item: ItemDeAgenda): string {
 }
 
 // HU-17 CA1 y CA5: un turno con su cliente, servicios y estado; los bloqueos y las pausas, marcados distinto.
-function Item({ item, acciones, hoy }: { item: ItemDeAgenda; acciones: AccionesDeLaAgenda; hoy: string }) {
+function Item({ item, acciones }: { item: ItemDeAgenda; acciones: AccionesDeLaAgenda }) {
   const horas = item.desde === TODO_EL_DIA.desde && item.hasta === TODO_EL_DIA.hasta
     ? 'Todo el día'
     : `${item.desde} a ${item.hasta}`
@@ -317,8 +317,8 @@ function Item({ item, acciones, hoy }: { item: ItemDeAgenda; acciones: AccionesD
             <button type="button" className="link" onClick={() => acciones.asistencia(turno.id, false)}>No vino</button>{' '}
           </>
         )}
-        {/* HU-30 CA3: una marca equivocada se corrige el mismo día. */}
-        {(turno.estado === 'completado' || turno.estado === 'ausente') && turno.inicio.slice(0, 10) === hoy && (
+        {/* HU-30 CA3: una marca equivocada se corrige el día del turno o el día en que se marcó: lo dice la API. */}
+        {turno.corregible && (
           <button type="button" className="link" onClick={() => acciones.asistencia(turno.id, turno.estado === 'ausente')}>
             {turno.estado === 'completado' ? 'Corregir: no vino' : 'Corregir: vino'}
           </button>

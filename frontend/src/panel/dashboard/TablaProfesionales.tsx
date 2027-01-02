@@ -70,7 +70,7 @@ function TablaProfesionales({ profesionales, alGuardar }: Props) {
       </div>
       <p className="admin__detalle">
         Tocá el porcentaje para cambiarlo. Vale para los turnos que marques como "vino" desde ese momento; los que ya
-        tenían una comisión la conservan.
+        tenían una comisión la conservan. La primera que definas se aplica también a los ya marcados sin comisión.
       </p>
     </section>
   )
@@ -115,6 +115,9 @@ function EditorDeComision({ profesional, alGuardar, alCancelar }: EditorProps) {
       <span aria-hidden="true">%</span>
       <button type="submit" className="btn btn-primary" disabled={enviando}>Guardar</button>
       <button type="button" className="btn btn-secondary" onClick={alCancelar}>Cancelar</button>
+      {profesional.comisionPct === null && (
+        <p className="dash-editor__nota">Revisalo bien: también se copia a los turnos ya marcados sin comisión, y ahí no cambia más.</p>
+      )}
       {error && <p className="dash-error" role="alert">{error}</p>}
     </form>
   )

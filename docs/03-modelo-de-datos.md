@@ -81,6 +81,7 @@ erDiagram
         string motivo "texto de un bloqueo"
         uuid reprogramado_de_id FK
         decimal comision_pct "copiada al marcar vino"
+        datetime marcado_en "primera marca de vino o no vino"
     }
     TURNO_SERVICIO {
         uuid turno_id PK, FK
@@ -145,7 +146,8 @@ erDiagram
 - **Fotos del Lookbook (Etapa 10):** las de la demo son archivos estáticos del front, con la URL en `trabajo_foto`; las de los locales reales van a la tabla `imagen` (D10, D13). (2026-12-19)
 - **Fondo de portada (V15, 2026-12-22):** `local.fondo_portada` es `color` (por defecto) o `foto`, y `local.fondo_foto_url` guarda la foto, distinta de la tapa de la revista. Un CHECK impide elegir `foto` sin una foto cargada. Al volver a `color` la foto se conserva; al quitarla o reemplazarla se borra si nadie más la usa. La API rechaza una foto que no sea de ese local.
 - **Plan del local (V16, 2026-12-23):** `local.plan` es `base` (por defecto) o `pro`. Lo cambia Slotly por SQL; el dueño no puede desde su panel (D15).
-- **Comisión (V16, 2026-12-23):** `profesional.comision_pct` es el porcentaje actual; null es "sin definir", que no es lo mismo que 0. Al marcar "vino" se copia a `turno.comision_pct`, igual que el precio en `turno_servicio`: cambiarla después no toca ese turno. Con "no vino" queda en null. Los turnos completados antes de definirla no tienen copia y usan la actual.
+- **Comisión (V16, 2026-12-23):** `profesional.comision_pct` es el porcentaje actual; null es "sin definir", que no es lo mismo que 0. Al marcar "vino" se copia a `turno.comision_pct`, igual que el precio en `turno_servicio`: cambiarla después no toca ese turno. Con "no vino" queda en null. La primera comisión que se define se copia también a los turnos completados que no tenían; después no cambian (V18, 2027-01-01).
+- **Asistencia (V18, 2027-01-01):** `turno.marcado_en` guarda la primera vez que se marcó "vino" o "no vino"; corregir la marca no lo cambia. Una marca se puede corregir el día del turno o el día en que se marcó, en hora del local. Null: sin marcar, o marcado antes de V18.
 - **Cuentas del dashboard:** no se guardan, se calculan de los turnos en cada pedido. Completado es lo marcado como "vino"; estimado suma los confirmados. El ausentismo es ausentes sobre completados más ausentes, sin contar los que nadie marcó. Un turno reprogramado no cuenta como cancelación. Los clientes nuevos y recurrentes son solo los que tienen teléfono, porque sin él cada turno manual crea un cliente.
 - **Índices (V16):** `turno_local_inicio` (los turnos de un local entre dos fechas), `turno_cliente_inicio` (si un cliente ya venía) y `turno_reprogramado_de` (qué turno reemplazó a otro).
 - **Fechas:** los turnos se guardan en UTC (`timestamptz`, `Instant` en Java) y los horarios de trabajo en hora del local. Todo se muestra en hora del local, con la zona fija del local (`America/Argentina/Buenos_Aires`).
