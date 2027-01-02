@@ -145,6 +145,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/apariencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los colores, el logo y la portada del local, y cómo se ve su panel */
+        get: operations["ver_2"];
+        /** Guarda la apariencia de la web y del panel */
+        put: operations["guardar_2"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/publico/turnos/{id}/reprogramar": {
         parameters: {
             query?: never;
@@ -340,7 +358,7 @@ export interface paths {
             cookie?: never;
         };
         /** Si acá se puede recuperar la contraseña por mail (HU-54) */
-        get: operations["ver_2"];
+        get: operations["ver_3"];
         put?: never;
         /** Pide el link para poner una contraseña nueva; responde igual exista o no la cuenta (HU-54) */
         post: operations["pedir_1"];
@@ -719,7 +737,7 @@ export interface paths {
             cookie?: never;
         };
         /** Un turno: la pantalla de confirmación y "Mi turno" (HU-10 CA7 y CA9, HU-19) */
-        get: operations["ver_3"];
+        get: operations["ver_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -838,7 +856,7 @@ export interface paths {
             cookie?: never;
         };
         /** Una imagen del local */
-        get: operations["ver_4"];
+        get: operations["ver_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -906,7 +924,7 @@ export interface paths {
             cookie?: never;
         };
         /** Los avisos del profesional de la sesión, del más nuevo al más viejo, y cuántos no leyó (HU-37) */
-        get: operations["ver_5"];
+        get: operations["ver_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -923,7 +941,24 @@ export interface paths {
             cookie?: never;
         };
         /** La cuenta del usuario de la sesión (HU-52) */
-        get: operations["ver_6"];
+        get: operations["ver_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/panel/sin-marcar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Turnos terminados sin marcar: el admin, los de todo el local; un profesional, los suyos (HU-59) */
+        get: operations["sinMarcar"];
         put?: never;
         post?: never;
         delete?: never;
@@ -940,7 +975,7 @@ export interface paths {
             cookie?: never;
         };
         /** Turnos, bloqueos y horario de trabajo de 1 o 7 días (HU-17 y HU-18) */
-        get: operations["ver_7"];
+        get: operations["ver_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -973,7 +1008,7 @@ export interface paths {
             cookie?: never;
         };
         /** Turnos de hoy y de la semana, ingresos estimados y faltas (HU-33) */
-        get: operations["ver_8"];
+        get: operations["ver_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1058,7 +1093,7 @@ export interface paths {
             cookie?: never;
         };
         /** Un cliente con su historial de turnos en el local, del más nuevo al más viejo (HU-31 CA2) */
-        get: operations["ver_9"];
+        get: operations["ver_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1261,10 +1296,6 @@ export interface components {
         ConfiguracionDelLocal: {
             nombre: string;
             descripcion?: string | null;
-            logoUrl?: string | null;
-            colorAcento?: string | null;
-            fondoPortada: string;
-            fondoFotoUrl?: string | null;
             whatsapp?: string | null;
             instagram?: string | null;
             tiktok?: string | null;
@@ -1287,6 +1318,14 @@ export interface components {
             cancelarHastaHoras: number;
             /** Format: int32 */
             maxTurnosFuturos: number;
+        };
+        Apariencia: {
+            colorAcento?: string | null;
+            colorPanel?: string | null;
+            modoPanel: string;
+            logoUrl?: string | null;
+            fondoPortada: string;
+            fondoFotoUrl?: string | null;
         };
         ReprogramarRequest: {
             /** Format: date */
@@ -1586,6 +1625,9 @@ export interface components {
             logoUrl: string | null;
             colorAcento: string | null;
             fondoFotoUrl: string | null;
+            colorPanel: string | null;
+            /** @enum {string} */
+            modoPanel: "claro" | "oscuro" | "auto";
             whatsapp: string | null;
             instagram: string | null;
             tiktok: string | null;
@@ -1642,6 +1684,8 @@ export interface components {
             puedeCambiarContrasena: boolean;
         };
         Agenda: {
+            /** @example 2026-11-17T11:25 */
+            ahora: string;
             /** Format: date */
             hoy: string;
             /** Format: date */
@@ -2159,6 +2203,50 @@ export interface operations {
             };
         };
     };
+    ver_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Apariencia"];
+                };
+            };
+        };
+    };
+    guardar_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Apariencia"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Apariencia"];
+                };
+            };
+        };
+    };
     reprogramar: {
         parameters: {
             query?: never;
@@ -2427,7 +2515,7 @@ export interface operations {
             };
         };
     };
-    ver_2: {
+    ver_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -3038,7 +3126,7 @@ export interface operations {
             };
         };
     };
-    ver_3: {
+    ver_4: {
         parameters: {
             query?: never;
             header?: {
@@ -3202,7 +3290,7 @@ export interface operations {
             };
         };
     };
-    ver_4: {
+    ver_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -3293,7 +3381,7 @@ export interface operations {
             };
         };
     };
-    ver_5: {
+    ver_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -3313,7 +3401,7 @@ export interface operations {
             };
         };
     };
-    ver_6: {
+    ver_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -3333,7 +3421,27 @@ export interface operations {
             };
         };
     };
-    ver_7: {
+    sinMarcar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SinMarcar"];
+                };
+            };
+        };
+    };
+    ver_8: {
         parameters: {
             query: {
                 /** @description Primer día, en hora del local. Si falta, hoy */
@@ -3380,7 +3488,7 @@ export interface operations {
             };
         };
     };
-    ver_8: {
+    ver_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -3493,7 +3601,7 @@ export interface operations {
             };
         };
     };
-    ver_9: {
+    ver_10: {
         parameters: {
             query?: never;
             header?: never;

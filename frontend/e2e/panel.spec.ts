@@ -17,10 +17,12 @@ test('login del panel: con la contraseña mal no entra; bien, ve la agenda y la 
   await pagina.getByLabel('Contraseña').fill('demo1234')
   await pagina.getByRole('button', { name: 'Ingresar', exact: true }).click()
 
-  await expect(pagina.getByRole('heading', { name: 'Agenda' })).toBeVisible()
+  await expect(pagina.getByRole('button', { name: 'Agregar turno', exact: true })).toBeVisible()
+  // En el celular, la cuenta está adentro de "Más".
+  await pagina.getByRole('button', { name: 'Más' }).click()
   await expect(pagina.getByText('bruno@demo.com')).toBeVisible()
   // La sesión vive en la cookie (D1): recargar no la pierde.
   await pagina.reload()
-  await expect(pagina.getByRole('heading', { name: 'Agenda' })).toBeVisible()
+  await expect(pagina.getByRole('button', { name: 'Agregar turno', exact: true })).toBeVisible()
   expect(bloqueos).toEqual([])
 })

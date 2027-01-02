@@ -56,10 +56,10 @@ export function revistaParaVistaPrevia(configuracion: RevistaPedido, trabajos: T
   }
 }
 
-export function localParaVistaPrevia(local: ConfiguracionDelLocal): DatosDeLaRevista['local'] {
+export function localParaVistaPrevia(local: ConfiguracionDelLocal, logoUrl: string | null): DatosDeLaRevista['local'] {
   return {
     nombre: local.nombre,
-    logoUrl: local.logoUrl ?? null,
+    logoUrl,
     whatsapp: local.whatsapp ?? null,
     instagram: local.instagram ?? null,
     tiktok: local.tiktok ?? null,

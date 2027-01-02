@@ -2,13 +2,13 @@ package ar.com.slotly.dashboard;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+
+import ar.com.slotly.panel.TurnosSinMarcar.SinMarcar;
 
 // Todo lo que muestra el Dashboard Pro para un período. Los porcentajes y promedios son null cuando no hay con qué
 // calcularlos (0 turnos marcados no es 0 % de ausentismo).
@@ -66,16 +66,5 @@ record Dashboard(LocalDate hoy, LocalDate desde, LocalDate hasta, Totales totale
 
     // diaSemana: 1 lunes … 7 domingo. hora: la de inicio, en hora del local.
     record HoraDemandada(int diaSemana, int hora, int turnos) {
-    }
-
-    // Los turnos terminados que nadie marcó, de cualquier fecha: no dependen del período, para que uno del mes pasado no
-    // quede olvidado. total los cuenta todos; turnos trae los más recientes.
-    record SinMarcar(int total, List<TurnoSinMarcar> turnos) {
-    }
-
-    // inicio en hora del local.
-    record TurnoSinMarcar(UUID id,
-            @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm") @Schema(type = "string", example = "2026-11-17T10:00") LocalDateTime inicio,
-            String clienteNombre, String profesionalNombre, List<String> servicios, long total) {
     }
 }

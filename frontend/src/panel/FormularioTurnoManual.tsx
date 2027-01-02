@@ -2,13 +2,15 @@ import { useState, type FormEvent } from 'react'
 
 import { crearTurnoManual } from '../api/agenda'
 import type { ProfesionalDeAgenda, ServicioPublico } from '../api/tipos'
-import { fechaLarga } from '../fechas'
+import { formatearDuracion } from '../formato'
 import { useSesion } from './sesion'
 
 type Props = {
-  // El hueco que se tocó: el día y de quién es la agenda.
+  // Lo que se tocó en la agenda: el día, la hora y de quién es. Los tres se pueden cambiar acá.
   fecha: string
+  hora: string
   profesional: ProfesionalDeAgenda
+  profesionales: ProfesionalDeAgenda[]
   servicios: ServicioPublico[]
   alGuardar: () => void
   alCancelar: () => void
@@ -16,9 +18,12 @@ type Props = {
 
 // HU-28: cargar en dos toques un turno para quien llama o entra sin reserva. Solo el nombre es obligatorio
 // (y la hora y un servicio); el teléfono, si lo deja, une el turno a ese cliente.
-function FormularioTurnoManual({ fecha, profesional, servicios, alGuardar, alCancelar }: Props) {
+function FormularioTurnoManual(props: Props) {
+  const { profesionales, servicios, alGuardar, alCancelar } = props
   const { usuario, sesionPerdida } = useSesion()
-  const [hora, setHora] = useState('10:00')
+  const [profesional, setProfesional] = useState(props.profesional)
+  const [fecha, setFecha] = useState(props.fecha)
+  const [hora, setHora] = useState(props.hora)
   const [elegidos, setElegidos] = useState<string[]>([])
   const [nombre, setNombre] = useState('')
   const [telefono, setTelefono] = useState('')
@@ -36,7 +41,7 @@ function FormularioTurnoManual({ fecha, profesional, servicios, alGuardar, alCan
     setErrores({})
     setAviso(null)
     const resultado = await crearTurnoManual({
-      // El admin carga en la agenda que tocó; el profesional, siempre en la suya.
+      // El admin carga en la agenda que eligió; el profesional, siempre en la suya.
       profesional: usuario.rol === 'admin' ? profesional.id : null,
       fecha,
       hora,
@@ -61,18 +66,36 @@ function FormularioTurnoManual({ fecha, profesional, servicios, alGuardar, alCan
   const titulo = `Nuevo turno con ${profesional.nombre}`
   return (
     <form className="formulario admin__formulario" onSubmit={guardar} noValidate aria-label={titulo}>
-      <h2 className="mis-turnos__titulo">{titulo}</h2>
-      <p className="panel__texto">{fechaLarga(fecha)}</p>
-      <div className="campo">
-        <label className="campo__etiqueta" htmlFor="manual-hora">Hora</label>
-        <input id="manual-hora" type="time" step={300} value={hora} onChange={(e) => setHora(e.target.value)} />
+      {profesionales.length > 1 && (
+        <div className="campo">
+          <span id="manual-con-quien" className="campo__etiqueta">Con quién</span>
+          <div className="agenda__vistas agenda__vistas--varias" role="group" aria-labelledby="manual-con-quien">
+            {profesionales.map((p) => (
+              <button key={p.id} type="button" className="agenda__vista" aria-pressed={p.id === profesional.id}
+                onClick={() => setProfesional(p)}>{p.nombre}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="admin__fila">
+        <div className="campo">
+          <label className="campo__etiqueta" htmlFor="manual-fecha">Día</label>
+          <input id="manual-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+          {errores.fecha && <p className="campo__error">{errores.fecha}</p>}
+        </div>
+        <div className="campo">
+          <label className="campo__etiqueta" htmlFor="manual-hora">Hora</label>
+          <input id="manual-hora" type="time" step={300} value={hora} onChange={(e) => setHora(e.target.value)} />
+          {errores.hora && <p className="campo__error">{errores.hora}</p>}
+        </div>
       </div>
       <fieldset className="campo">
         <legend className="campo__etiqueta">Servicios</legend>
         {servicios.map((servicio) => (
           <label key={servicio.id} className="admin__opcion">
             <input type="checkbox" checked={elegidos.includes(servicio.id)} onChange={() => alternar(servicio.id)} />
-            {servicio.nombre}
+            <span>{servicio.nombre}</span>
+            <span className="admin__detalle">{formatearDuracion(servicio.duracionMin)}</span>
           </label>
         ))}
         {errores.servicioIds && <p className="campo__error">{errores.servicioIds}</p>}

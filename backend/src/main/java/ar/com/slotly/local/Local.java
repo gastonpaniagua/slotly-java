@@ -32,6 +32,9 @@ public class Local {
     // 'color' o 'foto' (V15). La foto puede estar guardada aunque el local haya vuelto a 'color'.
     private String fondoPortada;
     private String fondoFotoUrl;
+    // El panel (V19): null es el mismo color que la web. El modo es claro, oscuro o auto.
+    private String colorPanel;
+    private String modoPanel;
 
     // Contacto
     private String whatsapp;
@@ -107,6 +110,14 @@ public class Local {
     // La foto de fondo de la portada, solo si el local eligió mostrarla; si no, null (color liso).
     public String getFotoDePortada() {
         return "foto".equals(fondoPortada) ? fondoFotoUrl : null;
+    }
+
+    public String getColorPanel() {
+        return colorPanel;
+    }
+
+    public String getModoPanel() {
+        return modoPanel;
     }
 
     public String getWhatsapp() {

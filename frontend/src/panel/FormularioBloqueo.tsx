@@ -63,7 +63,6 @@ function FormularioBloqueo({ dia, profesionales, alGuardar, alCancelar }: Props)
 
   return (
     <form className="formulario admin__formulario" onSubmit={guardar} noValidate aria-label="Bloquear">
-      <h2 className="mis-turnos__titulo">Bloquear</h2>
       {esAdmin && (
         <div className="campo">
           <label className="campo__etiqueta" htmlFor="bloqueo-profesional">A quién</label>

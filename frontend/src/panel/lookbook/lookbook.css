@@ -27,12 +27,7 @@
 }
 
 .lookbook-admin button.link {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
   font-size: var(--fs-small);
-  cursor: pointer;
   justify-self: start;
 }
 

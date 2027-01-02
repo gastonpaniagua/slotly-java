@@ -1,6 +1,6 @@
 import { guardarEnElPanel, pedirDelPanel, subirArchivo, type ResultadoGuardar, type ResultadoPanel } from './panel'
 import type {
-  ClienteAdmin, ClienteConHistorial, ConfiguracionDelLocal, FranjaHorario, HorarioGuardado, ImagenSubida, ProfesionalAdmin, ProfesionalPedido, ResumenDeLaSemana, ServicioAdmin, ServicioPedido,
+  Apariencia, ClienteAdmin, ClienteConHistorial, ConfiguracionDelLocal, FranjaHorario, HorarioGuardado, ImagenSubida, ProfesionalAdmin, ProfesionalPedido, ResumenDeLaSemana, ServicioAdmin, ServicioPedido,
   TurnoFuturo,
 } from './tipos'
 
@@ -94,7 +94,16 @@ export function borrarDatosCliente(id: string): Promise<ResultadoGuardar<Cliente
   return guardarEnElPanel(`/api/admin/clientes/${id}/borrar-datos`, 'POST')
 }
 
-// HU-32: datos, imagen, pago y reglas de turnos del local.
+// HU-56: los colores, el logo y la portada de la web, y el color y el modo del panel.
+export function verApariencia(): Promise<ResultadoPanel<Apariencia>> {
+  return pedirDelPanel<Apariencia>('/api/admin/apariencia')
+}
+
+export function guardarApariencia(apariencia: Apariencia): Promise<ResultadoGuardar<Apariencia>> {
+  return guardarEnElPanel('/api/admin/apariencia', 'PUT', apariencia)
+}
+
+// HU-32: datos, pago y reglas de turnos del local.
 export function verLocal(): Promise<ResultadoPanel<ConfiguracionDelLocal>> {
   return pedirDelPanel<ConfiguracionDelLocal>('/api/admin/local')
 }

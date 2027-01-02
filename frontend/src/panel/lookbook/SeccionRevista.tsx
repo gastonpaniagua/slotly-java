@@ -1,8 +1,9 @@
-import { useMemo, useState, type ChangeEvent, type FormEvent, type MouseEvent, type ReactNode } from 'react'
+import { useMemo, useState, type ChangeEvent, type CSSProperties, type FormEvent, type MouseEvent, type ReactNode } from 'react'
 
+import { variablesDeAcento } from '../../acento'
 import { subirImagen } from '../../api/admin'
 import { guardarRevista } from '../../api/lookbook'
-import type { RevistaAdmin, RevistaPedido } from '../../api/tipos'
+import type { LocalPublico, RevistaAdmin, RevistaPedido } from '../../api/tipos'
 import { avisosDeColor, ESTILOS, type Estilo } from '../../lookbook/estilos'
 import Revista from '../../lookbook/Revista'
 import { useSesion } from '../sesion'
@@ -12,6 +13,7 @@ import { localParaVistaPrevia, revistaParaVistaPrevia, trabajosDeLaRevista } fro
 
 type Props = {
   datos: DatosDelLookbook
+  marca: Pick<LocalPublico, 'logoUrl' | 'colorAcento'>
   cambiar: (cambios: Partial<DatosDelLookbook>) => void
 }
 
@@ -75,7 +77,7 @@ const COLORES: { campo: 'colorPrincipal' | 'colorFondo' | 'colorTexto'; nombre: 
 ]
 
 // HU-46: la identidad de la revista, con la vista previa de lo que todavía no se guardó (CA3).
-function SeccionRevista({ datos, cambiar }: Props) {
+function SeccionRevista({ datos, marca, cambiar }: Props) {
   const { sesionPerdida } = useSesion()
   const [textos, setTextos] = useState<Textos>(() => textosDe(datos.revista))
   const [portada, setPortada] = useState<Portada>(() => (
@@ -264,11 +266,11 @@ function SeccionRevista({ datos, cambiar }: Props) {
         </div>
       </form>
 
-      <VistaPrevia>
+      <VistaPrevia colorDeLaWeb={marca.colorAcento}>
         {trabajos.length === 0 ? (
           <p className="panel__texto">Publicá un trabajo con foto principal para ver la revista.</p>
         ) : (
-          <Revista datos={{ revista: revistaPrevia, local: localParaVistaPrevia(datos.local), puedeReservar: true }} />
+          <Revista datos={{ revista: revistaPrevia, local: localParaVistaPrevia(datos.local, marca.logoUrl), puedeReservar: true }} />
         )}
       </VistaPrevia>
     </div>
@@ -279,7 +281,7 @@ export default SeccionRevista
 
 // HU-46 CA3: la revista en un marco del ancho de una compu o de un celular. Cada formato la vuelve a armar (key):
 // page-flip mide el ancho solo al armarse y al cambiar el tamaño de la ventana.
-function VistaPrevia({ children }: { children: ReactNode }) {
+function VistaPrevia({ colorDeLaWeb, children }: { colorDeLaWeb: string | null; children: ReactNode }) {
   const [formato, setFormato] = useState<'escritorio' | 'celular'>('escritorio')
 
   // En la vista previa los links no llevan a ningún lado: sacarían al admin del panel con cambios sin guardar.
@@ -302,7 +304,8 @@ function VistaPrevia({ children }: { children: ReactNode }) {
         </div>
       </div>
       <p className="campo__ayuda">Con los cambios sin guardar. Los botones de la revista no llevan a ningún lado acá.</p>
-      <div key={formato} className={`lookbook-admin__marco lookbook-admin__marco--${formato}`} onClickCapture={frenarLinks}>
+      <div key={formato} className={`tema-claro lookbook-admin__marco lookbook-admin__marco--${formato}`}
+        style={variablesDeAcento(colorDeLaWeb) as CSSProperties} onClickCapture={frenarLinks}>
         {children}
       </div>
     </section>

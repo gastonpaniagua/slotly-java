@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 
-import type { UsuarioPanel } from '../api/tipos'
+import type { Apariencia, UsuarioPanel } from '../api/tipos'
 
 // Lo que las páginas del panel saben de la sesión: quién entró y qué hacer si la API dice que ya no hay sesión
 // (se cerró en otra pestaña o venció: HU-16 CA6 y CA7).
@@ -9,6 +9,8 @@ export type SesionDelPanel = {
   sesionPerdida: () => void
   // Vuelve a pedir el usuario, para que el encabezado muestre el mail recién cambiado (HU-55).
   recargarUsuario?: () => void
+  // Aplica al panel y a la web de esta pestaña la apariencia recién guardada (HU-56).
+  aparienciaGuardada?: (apariencia: Apariencia) => void
 }
 
 export const ContextoSesion = createContext<SesionDelPanel | null>(null)

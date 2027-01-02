@@ -1,10 +1,11 @@
-import { useEffect, type CSSProperties } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 
 import type { LocalPublico } from '../api/tipos'
 import { variablesDeAcento } from '../acento'
 import Home from '../home/Home'
 import PaginaAgenda from '../panel/PaginaAgenda'
+import PaginaApariencia from '../panel/PaginaApariencia'
 import PaginaIngresar from '../panel/PaginaIngresar'
 import PaginaClientes from '../panel/PaginaClientes'
 import PaginaCuenta from '../panel/PaginaCuenta'
@@ -30,7 +31,12 @@ type Props = {
 
 // Todo lo que se ve en el subdominio de un local: la home, la reserva y el panel.
 // Acá se aplican una sola vez el color del local y el título de la pestaña, para todas las pantallas.
-function SitioDelLocal({ local }: Props) {
+function SitioDelLocal({ local: cargado }: Props) {
+  // Lo que el admin cambió en Apariencia en esta visita: se ve en el acto, sin volver a pedir el local.
+  const [cambios, setCambios] = useState<Partial<LocalPublico>>({})
+  const local = { ...cargado, ...cambios }
+  const cambiarLocal = useCallback((nuevos: Partial<LocalPublico>) => setCambios((antes) => ({ ...antes, ...nuevos })), [])
+
   // Título de la pestaña y descripción con los datos del local (HU-03 CA1 y CA4).
   useEffect(() => {
     document.title = local.nombre
@@ -56,14 +62,15 @@ function SitioDelLocal({ local }: Props) {
         <Route path="ingresar" element={<PaginaIngresar local={local} />} />
         <Route path="recuperar" element={<PaginaRecuperar local={local} />} />
         <Route path="restablecer" element={<PaginaRestablecer local={local} />} />
-        <Route element={<PanelConSesion local={local} />}>
+        <Route element={<PanelConSesion local={local} cambiarLocal={cambiarLocal} />}>
           <Route path="agenda" element={<PaginaAgenda local={local} />} />
           <Route path="cuenta" element={<PaginaCuenta />} />
           {/* Gestión del local (Etapa 7): solo el admin. */}
           <Route path="admin/servicios" element={<SoloAdmin><PaginaServicios /></SoloAdmin>} />
           <Route path="admin/profesionales" element={<SoloAdmin><PaginaProfesionales /></SoloAdmin>} />
           <Route path="admin/clientes" element={<SoloAdmin><PaginaClientes /></SoloAdmin>} />
-          <Route path="admin/lookbook" element={<SoloAdmin><PaginaLookbook /></SoloAdmin>} />
+          <Route path="admin/lookbook" element={<SoloAdmin><PaginaLookbook marca={local} /></SoloAdmin>} />
+          <Route path="admin/apariencia" element={<SoloAdmin><PaginaApariencia local={local} /></SoloAdmin>} />
           <Route path="admin/local" element={<SoloAdmin><PaginaLocal /></SoloAdmin>} />
           <Route path="admin/resumen" element={<SoloAdmin><PaginaResumen /></SoloAdmin>} />
         </Route>

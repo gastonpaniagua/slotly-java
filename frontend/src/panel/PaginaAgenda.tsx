@@ -2,55 +2,82 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { borrarBloqueo, cancelarTurnoDelPanel, marcarAsistencia } from '../api/agenda'
-import { obtenerAgenda, type ResultadoPanel } from '../api/panel'
-import type { Agenda, LocalPublico, ProfesionalDeAgenda, TurnoDeAgenda } from '../api/tipos'
-import { diasDeLaSemana, fechaLarga, lunesDe, sumarDias, textoDeLaSemana } from '../fechas'
-import {
-  algunMensajeFallo, franjasDelDia, itemsDelDia, textoDeLosMensajes, textoDelEstado, textoDelHorario, TODO_EL_DIA, type ItemDeAgenda,
-} from './agenda'
+import { obtenerAgenda, obtenerSinMarcar, type ResultadoGuardar, type ResultadoPanel } from '../api/panel'
+import type { Agenda, LocalPublico, ProfesionalDeAgenda, SinMarcar, TurnoDeAgenda } from '../api/tipos'
+import { fechaLarga, lunesDe, sumarDias, textoDeLaSemana } from '../fechas'
+import { IconoAnterior, IconoSiguiente } from '../Iconos'
+import { franjasDelDia } from './agenda'
+import './agenda.css'
+import CostadoDeLaAgenda from './CostadoDeLaAgenda'
+import DetalleDeAgenda, { type AccionesDeAgenda } from './DetalleDeAgenda'
 import FormularioBloqueo from './FormularioBloqueo'
-import FormularioMover from './FormularioMover'
 import FormularioTurnoManual from './FormularioTurnoManual'
+import { aHora, aMinutos, cuantosTurnos, situacionDe } from './grilla'
+import GrillaDelDia from './GrillaDelDia'
+import { IconoBloquear, IconoCerrar, IconoSumar } from './IconosDelPanel'
+import { useCelular, useHoraDelLocal } from './pantalla'
+import PanelLateral from './PanelLateral'
+import SemanaDeAgenda from './SemanaDeAgenda'
 import { useSesion } from './sesion'
 
 type Vista = 'dia' | 'semana'
 
-// El formulario abierto arriba de la agenda (uno por vez): bloquear (HU-27), turno manual (HU-28) o mover (HU-29).
-type Formulario =
+// Lo que está abierto al costado, de a uno por vez: bloquear (HU-27), un turno nuevo (HU-28) o el detalle de uno, desde
+// donde se mueve, se cancela y se marca (HU-29 y HU-30).
+type Abierto =
   | { tipo: 'bloqueo' }
-  | { tipo: 'manual'; fecha: string; profesional: ProfesionalDeAgenda }
-  | { tipo: 'mover'; turno: TurnoDeAgenda }
+  | { tipo: 'nuevo'; fecha: string; hora: string; profesional: ProfesionalDeAgenda }
+  | { tipo: 'detalle'; turno: TurnoDeAgenda }
 
-// La agenda del panel (HU-17 y HU-18). Lo que se está mirando vive en la dirección
+// Lo último que se hizo. corregir: si fue una marca, para darla vuelta (HU-30 CA3).
+type Aviso = { texto: string; corregir?: { turno: { id: string; clienteNombre: string | null }; vino: boolean } }
+
+// La agenda del panel (HU-17, HU-18 y HU-59). Lo que se está mirando vive en la dirección
 // (/agenda?vista=semana&dia=2026-11-17&profesional=…): recargar, o volver después del login (HU-16 CA6),
 // muestra lo mismo.
 function PaginaAgenda({ local }: { local: LocalPublico }) {
   const { usuario, sesionPerdida } = useSesion()
+  const enCelular = useCelular()
   const [parametros, setParametros] = useSearchParams()
   const vista: Vista = parametros.get('vista') === 'semana' ? 'semana' : 'dia'
   const diaPedido = parametros.get('dia')
   const filtro = parametros.get('profesional')
   const [intento, setIntento] = useState(0)
-  const [formulario, setFormulario] = useState<Formulario | null>(null)
-  const [avisoAccion, setAvisoAccion] = useState<string | null>(null)
+  const [abierto, setAbierto] = useState<Abierto | null>(null)
+  const [aviso, setAviso] = useState<Aviso | null>(null)
+  const [sinMarcar, setSinMarcar] = useState<SinMarcar | 'error' | null>(null)
 
   // Sin día en la dirección, la API devuelve la de hoy (el "hoy" lo decide el back con la zona del local).
   const desde = diaPedido === null ? null : vista === 'semana' ? lunesDe(diaPedido) : diaPedido
-  const clave = `${vista}|${desde}|${intento}`
-  const [respuesta, setRespuesta] = useState<{ clave: string; resultado: ResultadoPanel<Agenda> } | null>(null)
+  const clave = `${vista}|${desde}`
+  const [respuesta, setRespuesta] = useState<{ clave: string; recibidaEn: number; resultado: ResultadoPanel<Agenda> } | null>(null)
 
   useEffect(() => {
     let vigente = true
     obtenerAgenda(desde, vista === 'semana' ? 7 : 1).then((resultado) => {
       if (vigente) {
-        setRespuesta({ clave, resultado })
+        setRespuesta({ clave, recibidaEn: Date.now(), resultado })
       }
     })
     return () => {
       vigente = false
     }
-  }, [desde, vista, clave])
+  }, [desde, vista, clave, intento])
 
+  // HU-59 CA4: no dependen del día que se mira; cambian cuando se marca uno.
+  useEffect(() => {
+    let vigente = true
+    obtenerSinMarcar().then((resultado) => {
+      if (vigente) {
+        setSinMarcar(resultado.estado === 'ok' ? resultado.datos : 'error')
+      }
+    })
+    return () => {
+      vigente = false
+    }
+  }, [intento])
+
+  // Después de un cambio se vuelve a pedir, pero mientras tanto sigue a la vista lo que había: la grilla no parpadea.
   const resultado = respuesta?.clave === clave ? respuesta.resultado : null
 
   // HU-16 CA7: la sesión se cerró en otra pestaña (o venció) mientras se miraba la agenda.
@@ -73,6 +100,7 @@ function PaginaAgenda({ local }: { local: LocalPublico }) {
   }
 
   const agenda = resultado?.estado === 'ok' ? resultado.datos : null
+  const ahora = useHoraDelLocal(agenda?.ahora ?? null, respuesta?.recibidaEn ?? 0)
   const dia = diaPedido ?? agenda?.hoy ?? null
   const paso = vista === 'semana' ? 7 : 1
 
@@ -90,61 +118,106 @@ function PaginaAgenda({ local }: { local: LocalPublico }) {
     }
   }, [hoyDeLaSemanaSinDia, setParametros])
 
-  // Después de cada cambio: se cierra el formulario, se avisa y se vuelve a pedir la agenda.
-  function cambioHecho(aviso: string) {
-    setFormulario(null)
-    setAvisoAccion(aviso)
+  // Después de cada cambio: se cierra lo abierto, se avisa y se vuelve a pedir la agenda.
+  function cambioHecho(nuevo: Aviso) {
+    setAbierto(null)
+    setAviso(nuevo)
     setIntento((n) => n + 1)
   }
 
-  function abrir(nuevo: Formulario) {
-    setFormulario(nuevo)
-    setAvisoAccion(null)
+  function abrir(nuevo: Abierto) {
+    setAbierto(nuevo)
+    setAviso(null)
   }
 
-  // Lo que se puede hacer con cada cosa de la agenda.
-  const acciones: AccionesDeLaAgenda = {
-    agregarTurno: (fecha, profesional) => abrir({ tipo: 'manual', fecha, profesional }),
-    mover: (turno) => abrir({ tipo: 'mover', turno }),
-    cancelarTurno: async (id) => {
-      const resultado = await cancelarTurnoDelPanel(id)
-      if (resultado.estado === 'ok') {
-        cambioHecho('Turno cancelado: el horario quedó libre.')
-      } else if (resultado.estado === 'sin-sesion') {
-        sesionPerdida()
-      } else {
-        setAvisoAccion('No pudimos cancelar el turno. Probá de nuevo.')
-      }
-    },
-    asistencia: async (id, vino) => {
-      const resultado = await marcarAsistencia(id, vino)
-      if (resultado.estado === 'ok') {
-        cambioHecho(vino ? 'Marcado: vino.' : 'Marcado: no vino.')
-      } else if (resultado.estado === 'sin-sesion') {
-        sesionPerdida()
-      } else {
-        setAvisoAccion(resultado.estado === 'error' && resultado.mensaje ? resultado.mensaje : 'No pudimos marcarlo. Probá de nuevo.')
-      }
-    },
-    quitarBloqueo: async (id) => {
-      const resultado = await borrarBloqueo(id)
-      if (resultado.estado === 'ok') {
-        setAvisoAccion('Bloqueo quitado: esas horas vuelven a ofrecerse.')
-        setIntento((n) => n + 1)
-      } else if (resultado.estado === 'sin-sesion') {
-        sesionPerdida()
-      } else {
-        setAvisoAccion('No pudimos quitar el bloqueo. Probá de nuevo.')
-      }
-    },
+  // Lo que respondió la API a una acción: el error para mostrar donde se tocó, o null si salió bien.
+  function respuestaDe(respuesta: ResultadoGuardar<unknown>, hecho: Aviso, noSePudo: string): string | null {
+    if (respuesta.estado === 'ok') {
+      cambioHecho(hecho)
+      return null
+    }
+    if (respuesta.estado === 'sin-sesion') {
+      sesionPerdida()
+      return null
+    }
+    return (respuesta.estado === 'sin-permiso' ? undefined : respuesta.mensaje) ?? noSePudo
+  }
+
+  const acciones: AccionesDeAgenda = {
+    asistencia: async (turno, vino) => respuestaDe(await marcarAsistencia(turno.id, vino),
+      { texto: `${turno.clienteNombre ?? 'Turno marcado'}: ${vino ? 'vino' : 'no vino'}.`, corregir: { turno, vino: !vino } },
+      'No pudimos marcarlo. Probá de nuevo.'),
+    cancelarTurno: async (id) => respuestaDe(await cancelarTurnoDelPanel(id),
+      { texto: 'Turno cancelado: el horario quedó libre.' }, 'No pudimos cancelar el turno. Probá de nuevo.'),
+    quitarBloqueo: async (id) => respuestaDe(await borrarBloqueo(id),
+      { texto: 'Bloqueo quitado: esas horas vuelven a ofrecerse.' }, 'No pudimos quitar el bloqueo. Probá de nuevo.'),
+    movido: () => cambioHecho({ texto: 'Turno movido.' }),
+  }
+
+  async function corregir({ turno, vino }: NonNullable<Aviso['corregir']>) {
+    const error = await acciones.asistencia(turno, vino)
+    if (error !== null) {
+      setAviso({ texto: error })
+    }
+  }
+
+  const todos = agenda?.profesionales ?? []
+  // HU-18 CA1: el admin ve a todos juntos o filtra por uno. HU-59 CA5: en el celular, siempre de a uno.
+  const elegido = todos.find((p) => p.id === filtro) ?? (enCelular ? todos[0] : undefined)
+  const profesionales = elegido ? [elegido] : todos
+  const lista = agenda !== null && ahora !== null && hoyDeLaSemanaSinDia === null ? { agenda, ahora } : null
+  const aLaVista = lista === null ? []
+    : lista.agenda.turnos.filter((t) => t.tipo !== 'bloqueo' && profesionales.some((p) => p.id === t.profesionalId))
+
+  function agregar(profesional: ProfesionalDeAgenda, fecha: string, hora: string | null) {
+    abrir({ tipo: 'nuevo', fecha, profesional, hora: hora ?? horaPropuesta(agenda, profesional.id, fecha, ahora) })
+  }
+
+  // "Agregar turno" de arriba: en el día que se mira. En la semana, hoy si es de esa semana; si no, el lunes.
+  function agregarDesdeArriba() {
+    if (lista !== null && profesionales.length > 0) {
+      const { hoy, desde: primero, hasta } = lista.agenda
+      agregar(profesionales[0], hoy >= primero && hoy <= hasta ? hoy : primero, null)
+    }
   }
 
   return (
     <section className="agenda" aria-busy={resultado === null}>
       <div className="agenda__barra">
-        <h1 className="panel__titulo">Agenda</h1>
-        {agenda && formulario === null && (
-          <button type="button" className="btn btn-secondary" onClick={() => abrir({ tipo: 'bloqueo' })}>Bloquear</button>
+        <div className="agenda__titulos">
+          <h1 className="agenda__titulo">
+            {dia === null ? 'Agenda' : vista === 'semana' ? `Semana del ${textoDeLaSemana(lunesDe(dia))}` : fechaLarga(dia)}
+          </h1>
+          <p className="agenda__resumen">{lista && resumenDe(aLaVista, lista.ahora, vista, lista.agenda.desde)}</p>
+        </div>
+        <div className="agenda__botones">
+          <button type="button" className="btn btn-secondary" disabled={lista === null} onClick={() => abrir({ tipo: 'bloqueo' })}>
+            <IconoBloquear />Bloquear
+          </button>
+          <button type="button" className="btn btn-primary" disabled={lista === null || todos.length === 0} onClick={agregarDesdeArriba}>
+            <IconoSumar />Agregar turno
+          </button>
+        </div>
+      </div>
+
+      <div className="agenda__navegacion">
+        <div className="agenda__flechas">
+          <button type="button" className="btn btn-secondary agenda__flecha" disabled={dia === null}
+            aria-label={vista === 'semana' ? 'Semana anterior' : 'Día anterior'}
+            onClick={() => dia && cambiar({ dia: sumarDias(dia, -paso) })}><IconoAnterior /></button>
+          <button type="button" className="btn btn-secondary" onClick={() => cambiar({ dia: null })}>Hoy</button>
+          <button type="button" className="btn btn-secondary agenda__flecha" disabled={dia === null}
+            aria-label={vista === 'semana' ? 'Semana siguiente' : 'Día siguiente'}
+            onClick={() => dia && cambiar({ dia: sumarDias(dia, paso) })}><IconoSiguiente /></button>
+        </div>
+        {todos.length > 1 && !enCelular && (
+          <label className="agenda__filtro">
+            <span className="solo-lectores">Profesional</span>
+            <select value={elegido?.id ?? ''} onChange={(e) => cambiar({ profesional: e.target.value || null })}>
+              <option value="">Todos los profesionales</option>
+              {todos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+            </select>
+          </label>
         )}
         <div className="agenda__vistas" role="group" aria-label="Vista">
           <button type="button" className="agenda__vista" aria-pressed={vista === 'dia'}
@@ -153,43 +226,14 @@ function PaginaAgenda({ local }: { local: LocalPublico }) {
             onClick={() => cambiar({ vista: 'semana', dia })}>Semana</button>
         </div>
       </div>
-
-      <div className="agenda__navegacion">
-        <button type="button" className="btn btn-secondary agenda__flecha" disabled={dia === null}
-          aria-label={vista === 'semana' ? 'Semana anterior' : 'Día anterior'}
-          onClick={() => dia && cambiar({ dia: sumarDias(dia, -paso) })}>‹</button>
-        <h2 className="agenda__periodo">
-          {dia === null ? '' : vista === 'semana' ? `Semana del ${textoDeLaSemana(lunesDe(dia))}` : fechaLarga(dia)}
-        </h2>
-        <button type="button" className="btn btn-secondary agenda__flecha" disabled={dia === null}
-          aria-label={vista === 'semana' ? 'Semana siguiente' : 'Día siguiente'}
-          onClick={() => dia && cambiar({ dia: sumarDias(dia, paso) })}>›</button>
-        <button type="button" className="btn btn-secondary" onClick={() => cambiar({ dia: null })}>Hoy</button>
-        {usuario.rol === 'admin' && agenda && (
-          // HU-18 CA1: el admin ve a todos juntos o filtra por uno.
-          <label className="agenda__filtro">
-            <span>Profesional</span>
-            <select value={filtro ?? ''} onChange={(e) => cambiar({ profesional: e.target.value || null })}>
-              <option value="">Todos</option>
-              {agenda.profesionales.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-            </select>
-          </label>
-        )}
-      </div>
-
-      {formulario?.tipo === 'bloqueo' && agenda && dia && (
-        <FormularioBloqueo dia={dia} profesionales={agenda.profesionales}
-          alGuardar={() => cambioHecho('Bloqueo guardado.')} alCancelar={() => setFormulario(null)} />
+      {todos.length > 1 && enCelular && (
+        <div className="agenda__vistas agenda__vistas--varias agenda__quien" role="group" aria-label="Profesional">
+          {todos.map((p) => (
+            <button key={p.id} type="button" className="agenda__vista" aria-pressed={p === elegido}
+              onClick={() => cambiar({ profesional: p.id }, true)}>{p.nombre}</button>
+          ))}
+        </div>
       )}
-      {formulario?.tipo === 'manual' && (
-        <FormularioTurnoManual fecha={formulario.fecha} profesional={formulario.profesional} servicios={local.servicios}
-          alGuardar={() => cambioHecho('Turno guardado.')} alCancelar={() => setFormulario(null)} />
-      )}
-      {formulario?.tipo === 'mover' && (
-        <FormularioMover turno={formulario.turno}
-          alGuardar={() => cambioHecho('Turno movido.')} alCancelar={() => setFormulario(null)} />
-      )}
-      {avisoAccion && <p className="reserva__aviso" role="status">{avisoAccion}</p>}
 
       {(resultado === null || hoyDeLaSemanaSinDia !== null) && (
         <p className="panel__texto" role="status">Cargando agenda…</p>
@@ -202,166 +246,97 @@ function PaginaAgenda({ local }: { local: LocalPublico }) {
           </button>
         </div>
       )}
-      {agenda && hoyDeLaSemanaSinDia === null && (
-        <ContenidoDeLaAgenda
-          agenda={agenda}
-          dias={vista === 'semana' ? diasDeLaSemana(agenda.desde) : [agenda.desde]}
-          profesionales={agenda.profesionales.filter((p) => filtro === null || p.id === filtro)}
-          conTituloPorDia={vista === 'semana'}
-          acciones={acciones}
-        />
+      {lista && (
+        <div className={vista === 'semana' ? 'agenda__cuerpo agenda__cuerpo--semana' : 'agenda__cuerpo'}>
+          {vista === 'semana' ? (
+            <SemanaDeAgenda agenda={lista.agenda} profesionales={profesionales} ahora={lista.ahora}
+              alAbrir={(turno) => abrir({ tipo: 'detalle', turno })} alElegirDia={(fecha) => cambiar({ vista: null, dia: fecha })} />
+          ) : (
+            <GrillaDelDia agenda={lista.agenda} fecha={lista.agenda.desde} profesionales={profesionales} ahora={lista.ahora}
+              alAbrir={(turno) => abrir({ tipo: 'detalle', turno })}
+              alAgregar={(profesional, hora) => agregar(profesional, lista.agenda.desde, hora)} />
+          )}
+          <CostadoDeLaAgenda turnos={vista === 'semana' ? [] : aLaVista} profesionales={todos} ahora={lista.ahora}
+            sinMarcar={sinMarcar} conProfesional={usuario.rol === 'admin' && todos.length > 1} asistencia={acciones.asistencia} />
+        </div>
+      )}
+
+      {aviso && (
+        <div className="agenda__aviso">
+          <p role="status">{aviso.texto}</p>
+          {aviso.corregir && (
+            <button type="button" className="agenda__corregir" onClick={() => aviso.corregir && corregir(aviso.corregir)}>
+              {aviso.corregir.vino ? 'Corregir: vino' : 'Corregir: no vino'}
+            </button>
+          )}
+          <button type="button" className="agenda__cerrar-aviso" aria-label="Cerrar el aviso" onClick={() => setAviso(null)}>
+            <IconoCerrar />
+          </button>
+        </div>
+      )}
+
+      {abierto?.tipo === 'bloqueo' && dia && (
+        <PanelLateral titulo="Bloquear" detalle="En esas horas no se ofrecen turnos." alCerrar={() => setAbierto(null)}>
+          <FormularioBloqueo dia={dia} profesionales={todos}
+            alGuardar={() => cambioHecho({ texto: 'Bloqueo guardado.' })} alCancelar={() => setAbierto(null)} />
+        </PanelLateral>
+      )}
+      {abierto?.tipo === 'nuevo' && (
+        <PanelLateral titulo="Agregar turno" alCerrar={() => setAbierto(null)}>
+          <FormularioTurnoManual fecha={abierto.fecha} hora={abierto.hora} profesional={abierto.profesional}
+            profesionales={todos} servicios={local.servicios}
+            alGuardar={() => cambioHecho({ texto: 'Turno guardado.' })} alCancelar={() => setAbierto(null)} />
+        </PanelLateral>
+      )}
+      {abierto?.tipo === 'detalle' && ahora && (
+        <PanelLateral titulo={abierto.turno.tipo === 'bloqueo' ? 'Bloqueado' : abierto.turno.clienteNombre ?? 'Sin nombre'}
+          detalle={cuandoEs(abierto.turno)} alCerrar={() => setAbierto(null)}>
+          <DetalleDeAgenda turno={abierto.turno} ahora={ahora} acciones={acciones}
+            profesional={todos.find((p) => p.id === abierto.turno.profesionalId)?.nombre ?? ''} />
+        </PanelLateral>
       )}
     </section>
   )
 }
 
-// Las acciones sobre la agenda (Etapa 7). Cada paso suma la suya.
-type AccionesDeLaAgenda = {
-  agregarTurno: (fecha: string, profesional: ProfesionalDeAgenda) => void
-  mover: (turno: TurnoDeAgenda) => void
-  cancelarTurno: (id: string) => Promise<void>
-  asistencia: (id: string, vino: boolean) => Promise<void>
-  quitarBloqueo: (id: string) => Promise<void>
-}
-
-type ContenidoProps = {
-  agenda: Agenda
-  dias: string[]
-  profesionales: ProfesionalDeAgenda[]
-  conTituloPorDia: boolean
-  acciones: AccionesDeLaAgenda
-}
-
-function ContenidoDeLaAgenda({ agenda, dias, profesionales, conTituloPorDia, acciones }: ContenidoProps) {
-  const conNombre = profesionales.length > 1
-  return (
-    <div className="agenda__dias">
-      {dias.map((fecha) => (
-        <section key={fecha} className="agenda__dia" aria-label={fechaLarga(fecha)}>
-          {conTituloPorDia && <h3 className="agenda__fecha">{fechaLarga(fecha)}</h3>}
-          {profesionales.map((profesional) => {
-            const franjas = franjasDelDia(agenda.franjas, fecha, profesional.id)
-            const items = itemsDelDia(fecha, profesional.id, agenda.franjas, agenda.turnos)
-            const hayTurnos = items.some((i) => i.tipo !== 'pausa')
-            return (
-              <div key={profesional.id} className="agenda__profesional">
-                {conNombre && <h4 className="agenda__nombre">{profesional.nombre}</h4>}
-                <p className="agenda__horario">
-                  {franjas.length === 0 ? 'No trabaja este día.' : `Trabaja de ${textoDelHorario(franjas)}.`}
-                </p>
-                {/* HU-17 CA4: un día de trabajo sin turnos lo dice; no es un error. */}
-                {hayTurnos && (
-                  <ul className="agenda__lista">
-                    {items.map((item) => <Item key={claveDe(item)} item={item} acciones={acciones} />)}
-                  </ul>
-                )}
-                {!hayTurnos && franjas.length > 0 && <p className="agenda__vacio">Sin turnos</p>}
-                {/* HU-28: cargar un turno en esta agenda, ese día. */}
-                <button type="button" className="link agenda__agregar"
-                  aria-label={`Agregar turno con ${profesional.nombre} el ${fechaLarga(fecha)}`}
-                  onClick={() => acciones.agregarTurno(fecha, profesional)}>+ Agregar turno</button>
-              </div>
-            )
-          })}
-        </section>
-      ))}
-    </div>
-  )
-}
-
-function claveDe(item: ItemDeAgenda): string {
-  return item.tipo === 'pausa' ? `pausa-${item.desde}` : item.turno.id
-}
-
-// HU-17 CA1 y CA5: un turno con su cliente, servicios y estado; los bloqueos y las pausas, marcados distinto.
-function Item({ item, acciones }: { item: ItemDeAgenda; acciones: AccionesDeLaAgenda }) {
-  const horas = item.desde === TODO_EL_DIA.desde && item.hasta === TODO_EL_DIA.hasta
-    ? 'Todo el día'
-    : `${item.desde} a ${item.hasta}`
-  if (item.tipo === 'pausa') {
-    return (
-      <li className="agenda__item agenda__item--pausa">
-        <span className="agenda__horas">{horas}</span>
-        <span className="agenda__titulo-item">Pausa</span>
-      </li>
-    )
+// "11 turnos hoy. Quedan 8 por atender."
+function resumenDe(turnos: TurnoDeAgenda[], ahora: string, vista: Vista, fecha: string): string {
+  if (vista === 'semana') {
+    return turnos.length === 0 ? 'Sin turnos en la semana.' : `${cuantosTurnos(turnos.length)} en la semana.`
   }
-  const { turno } = item
-  if (item.tipo === 'bloqueo') {
-    return (
-      <li className="agenda__item agenda__item--bloqueo">
-        <span className="agenda__horas">{horas}</span>
-        <span className="agenda__titulo-item">Bloqueado{turno.motivo ? `: ${turno.motivo}` : ''}</span>
-        <QuitarBloqueo alQuitar={() => acciones.quitarBloqueo(turno.id)} />
-      </li>
-    )
+  if (fecha !== ahora.slice(0, 10)) {
+    return `${cuantosTurnos(turnos.length)}.`
   }
-  // HU-39 CA2: si un mensaje no le llegó, el turno queda marcado para llamarlo.
-  const fallo = algunMensajeFallo(turno.mensajes)
-  return (
-    <li className={fallo ? 'agenda__item agenda__item--turno agenda__item--fallo' : 'agenda__item agenda__item--turno'}>
-      <span className="agenda__horas">{horas}</span>
-      <div className="agenda__detalle">
-        <span className="agenda__titulo-item">{turno.clienteNombre ?? 'Sin nombre'}</span>
-        <span className="agenda__servicios">{turno.servicios.join(' + ')}</span>
-        {turno.clienteTelefono && <a className="agenda__telefono" href={`tel:${turno.clienteTelefono}`}>{turno.clienteTelefono}</a>}
-        {turno.mensajes.length > 0 && <span className="agenda__mensajes">{textoDeLosMensajes(turno.mensajes)}</span>}
-        {fallo && <span className="agenda__fallo">No le llegó un mensaje: llamalo.</span>}
-      </div>
-      <span className={`agenda__estado agenda__estado--${turno.estado}`}>{textoDelEstado(turno.estado)}</span>
-      <span className="agenda__accion">
-        {/* HU-30 CA1 y CA2: "vino / no vino" recién cuando el turno empezó. */}
-        {turno.estado === 'confirmado' && turno.yaEmpezo && (
-          <>
-            <button type="button" className="link" onClick={() => acciones.asistencia(turno.id, true)}>Vino</button>{' '}
-            <button type="button" className="link" onClick={() => acciones.asistencia(turno.id, false)}>No vino</button>{' '}
-          </>
-        )}
-        {/* HU-30 CA3: una marca equivocada se corrige el día del turno o el día en que se marcó: lo dice la API. */}
-        {turno.corregible && (
-          <button type="button" className="link" onClick={() => acciones.asistencia(turno.id, turno.estado === 'ausente')}>
-            {turno.estado === 'completado' ? 'Corregir: no vino' : 'Corregir: vino'}
-          </button>
-        )}
-        {turno.estado === 'confirmado' && (
-          <>
-            <button type="button" className="link" onClick={() => acciones.mover(turno)}>Mover</button>{' '}
-            <CancelarTurno alCancelar={() => acciones.cancelarTurno(turno.id)} />
-          </>
-        )}
-      </span>
-    </li>
-  )
+  const quedan = turnos.filter((t) => ['ahora', 'por-venir'].includes(situacionDe(t, ahora))).length
+  return `${cuantosTurnos(turnos.length)} hoy.${
+    turnos.length === 0 ? '' : quedan === 0 ? ' No queda ninguno por atender.' : quedan === 1 ? ' Queda 1 por atender.' : ` Quedan ${quedan} por atender.`}`
 }
 
-// HU-29 CA3: cancelar desde el panel (sin plazo) pide un "sí".
-function CancelarTurno({ alCancelar }: { alCancelar: () => Promise<void> }) {
-  const [confirmando, setConfirmando] = useState(false)
-  if (!confirmando) {
-    return <button type="button" className="link" onClick={() => setConfirmando(true)}>Cancelar</button>
+// "martes 17 de noviembre, 10:00 a 10:30"; un bloqueo de varios días dice los dos.
+function cuandoEs({ inicio, fin }: TurnoDeAgenda): string {
+  const [diaInicio, horaInicio] = inicio.split('T')
+  // Terminar a las 00:00 es terminar el día anterior a las 24:00.
+  const [diaFin, horaFin] = fin.endsWith('T00:00') ? [sumarDias(fin.slice(0, 10), -1), '24:00'] : fin.split('T')
+  const enteros = horaInicio === '00:00' && horaFin === '24:00'
+  if (diaInicio === diaFin) {
+    return `${fechaLarga(diaInicio)}, ${enteros ? 'todo el día' : `${horaInicio} a ${horaFin}`}`
   }
-  return (
-    <span>
-      ¿Cancelar el turno?{' '}
-      <button type="button" className="link" onClick={alCancelar}>Sí, cancelar</button>{' '}
-      <button type="button" className="link" onClick={() => setConfirmando(false)}>No</button>
-    </span>
-  )
+  return enteros ? `Del ${fechaLarga(diaInicio)} al ${fechaLarga(diaFin)}`
+    : `Del ${fechaLarga(diaInicio)}, ${horaInicio}, al ${fechaLarga(diaFin)}, ${horaFin}`
 }
 
-// HU-27 CA4: quitar un bloqueo pide un "sí", para no borrarlo con un toque sin querer.
-function QuitarBloqueo({ alQuitar }: { alQuitar: () => Promise<void> }) {
-  const [confirmando, setConfirmando] = useState(false)
-  if (!confirmando) {
-    return <button type="button" className="link agenda__accion" onClick={() => setConfirmando(true)}>Quitar</button>
+// La hora con la que arranca un turno nuevo si no se tocó un hueco. Hoy, el próximo cuarto de hora; si no (o si ahora
+// está cerrado), cuando empieza a trabajar.
+function horaPropuesta(agenda: Agenda | null, profesional: string, fecha: string, ahora: string | null): string {
+  const franjas = franjasDelDia(agenda?.franjas ?? [], fecha, profesional)
+  if (ahora !== null && ahora.slice(0, 10) === fecha) {
+    const proxima = aHora(Math.ceil(aMinutos(ahora.slice(11)) / 15) * 15)
+    if (franjas.some((f) => proxima >= f.desde && proxima < f.hasta)) {
+      return proxima
+    }
+    return franjas.find((f) => f.desde > proxima)?.desde ?? franjas[0]?.desde ?? '10:00'
   }
-  return (
-    <span className="agenda__accion">
-      ¿Quitar el bloqueo?{' '}
-      <button type="button" className="link" onClick={alQuitar}>Sí, quitar</button>{' '}
-      <button type="button" className="link" onClick={() => setConfirmando(false)}>No</button>
-    </span>
-  )
+  return franjas[0]?.desde ?? '10:00'
 }
 
 export default PaginaAgenda

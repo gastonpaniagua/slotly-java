@@ -53,6 +53,8 @@ export type ClienteAdmin = Esquemas['ClienteAdmin']
 export type ClienteConHistorial = Esquemas['ClienteConHistorial']
 export type TurnoDelHistorial = Esquemas['TurnoDelHistorial']
 export type ConfiguracionDelLocal = Esquemas['ConfiguracionDelLocal']
+// Swagger da el modo como texto: acá, los mismos valores que en LocalPublico.
+export type Apariencia = Omit<Esquemas['Apariencia'], 'modoPanel'> & { modoPanel: LocalPublico['modoPanel'] }
 export type ResumenDeLaSemana = Esquemas['Resumen']
 // Dashboard Pro. comparacion viene en null si el período no empezó (otro objeto que swagger no marca).
 export type SinMarcar = Esquemas['SinMarcar']

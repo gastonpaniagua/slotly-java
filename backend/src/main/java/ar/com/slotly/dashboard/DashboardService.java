@@ -5,10 +5,8 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
-import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,11 +22,10 @@ import ar.com.slotly.dashboard.Dashboard.HoraDemandada;
 import ar.com.slotly.dashboard.Dashboard.PuntoDelGrafico;
 import ar.com.slotly.dashboard.Dashboard.RendimientoProfesional;
 import ar.com.slotly.dashboard.Dashboard.ServicioDelRanking;
-import ar.com.slotly.dashboard.Dashboard.SinMarcar;
 import ar.com.slotly.dashboard.Dashboard.Totales;
-import ar.com.slotly.dashboard.Dashboard.TurnoSinMarcar;
 import ar.com.slotly.error.SlotlyException;
 import ar.com.slotly.local.Local;
+import ar.com.slotly.panel.TurnosSinMarcar;
 
 // Las cuentas del Dashboard Pro. Suma y agrupa Postgres: acá llegan solo los resultados, nunca los turnos.
 // Cada consulta filtra por local y arma "turnos" con una fila por turno y su total ya sumado. Unir directo con
@@ -38,9 +35,6 @@ class DashboardService {
 
     // Con más días que estos, el gráfico va por semana: las barras de un día no se distinguirían.
     static final int MAXIMO_POR_DIA = 62;
-
-    // Cuántos turnos sin marcar se listan. Al marcarlos van entrando los que siguen.
-    static final int MAXIMO_SIN_MARCAR = 50;
 
     // Los turnos de clientes del local en un rango. Tres parámetros: local, desde y hasta (sin incluir).
     private static final String TURNOS = """
@@ -55,10 +49,12 @@ class DashboardService {
 
     private final JdbcTemplate jdbc;
     private final Clock reloj;
+    private final TurnosSinMarcar sinMarcar;
 
-    DashboardService(JdbcTemplate jdbc, Clock reloj) {
+    DashboardService(JdbcTemplate jdbc, Clock reloj, TurnosSinMarcar sinMarcar) {
         this.jdbc = jdbc;
         this.reloj = reloj;
+        this.sinMarcar = sinMarcar;
     }
 
     // REPEATABLE_READ: todas las consultas ven la misma foto de la base. Si entra un turno en el medio, las tarjetas y
@@ -75,7 +71,7 @@ class DashboardService {
         String agrupacion = periodo.dias() > MAXIMO_POR_DIA ? "semana" : "dia";
         return new Dashboard(hoy, periodo.desde(), periodo.hasta(), totales, comparacion(id, zona, ahora, hoy, periodo, totales),
                 clientes(id, zona, periodo), agrupacion, grafico(id, zona, periodo, agrupacion), servicios(id, zona, periodo),
-                profesionales(id, zona, periodo), demanda(id, zona, periodo), sinMarcar(id, zona, ahora));
+                profesionales(id, zona, periodo), demanda(id, zona, periodo), sinMarcar.buscar(local, null, ahora));
     }
 
     // Cambia la comisión de un profesional; null la deja sin definir. Los turnos completados mientras no tenía se quedan
@@ -222,26 +218,6 @@ class DashboardService {
                 FROM en_hora_del_local GROUP BY 1, 2 ORDER BY 1, 2
                 """, (fila, n) -> new HoraDemandada(fila.getInt("dia"), fila.getInt("hora"), fila.getInt("turnos")),
                 local, inicioDe(periodo.desde(), zona), finDe(periodo.hasta(), zona), zona.getId());
-    }
-
-    // De cualquier fecha, los más recientes primero: son los que mejor se recuerdan.
-    private SinMarcar sinMarcar(UUID local, ZoneId zona, Instant ahora) {
-        String pendientes = " FROM turno t WHERE t.local_id = ? AND t.tipo <> 'bloqueo' AND t.estado = 'confirmado' AND t.fin <= ? ";
-        Timestamp hasta = Timestamp.from(ahora);
-        Integer total = jdbc.queryForObject("SELECT count(*)" + pendientes, Integer.class, local, hasta);
-        List<TurnoSinMarcar> turnos = jdbc.query("""
-                SELECT t.id, t.inicio, (SELECT c.nombre FROM cliente c WHERE c.id = t.cliente_id) AS cliente,
-                       (SELECT p.nombre FROM profesional p WHERE p.id = t.profesional_id) AS profesional,
-                       ARRAY(SELECT s.nombre FROM turno_servicio ts JOIN servicio s ON s.id = ts.servicio_id
-                             WHERE ts.turno_id = t.id ORDER BY s.orden, s.nombre) AS servicios,
-                       (SELECT coalesce(sum(ts.precio), 0) FROM turno_servicio ts WHERE ts.turno_id = t.id) AS total
-                """ + pendientes + "ORDER BY t.inicio DESC, t.id LIMIT " + MAXIMO_SIN_MARCAR,
-                (fila, n) -> new TurnoSinMarcar(fila.getObject("id", UUID.class),
-                        LocalDateTime.ofInstant(fila.getTimestamp("inicio").toInstant(), zona), fila.getString("cliente"),
-                        fila.getString("profesional"), Arrays.asList((String[]) fila.getArray("servicios").getArray()),
-                        fila.getLong("total")),
-                local, hasta);
-        return new SinMarcar(total == null ? 0 : total, turnos);
     }
 
     private static Timestamp inicioDe(LocalDate dia, ZoneId zona) {

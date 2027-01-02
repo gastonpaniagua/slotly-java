@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ingresar, obtenerUsuario, salir, sePuedeRecuperar } from '../api/panel'
-import type { UsuarioPanel } from '../api/tipos'
+import type { LocalPublico, UsuarioPanel } from '../api/tipos'
 import { unLocal } from '../test/datos'
 import PaginaIngresar from './PaginaIngresar'
 import PanelConSesion from './PanelConSesion'
@@ -42,12 +42,12 @@ function PaginaDePrueba() {
   )
 }
 
-function abrir(ruta: string) {
+function abrir(ruta: string, local: Partial<LocalPublico> = {}) {
   render(
     <MemoryRouter initialEntries={[ruta]}>
       <Routes>
         <Route path="/ingresar" element={<><PaginaIngresar local={unLocal()} /><Direccion /></>} />
-        <Route element={<PanelConSesion local={unLocal({ nombre: 'Barbería Demo' })} />}>
+        <Route element={<PanelConSesion local={unLocal({ nombre: 'Barbería Demo', colorAcento: '#2e7d32', ...local })} />}>
           <Route path="/agenda" element={<><PaginaDePrueba /><Direccion /></>} />
         </Route>
       </Routes>
@@ -201,11 +201,71 @@ describe('Menú del panel (Etapa 7)', () => {
     expect(within(menu).getByRole('link', { name: 'Servicios' })).toHaveAttribute('href', '/admin/servicios')
   })
 
-  it('el profesional no tiene menú de secciones', async () => {
+  it('el profesional tiene en el menú solo su agenda y su cuenta', async () => {
     vi.mocked(obtenerUsuario).mockResolvedValue({ estado: 'ok', datos: ANA })
     abrir('/agenda')
 
     await screen.findByRole('heading', { name: 'Página de ana@demo.com' })
-    expect(screen.queryByRole('navigation', { name: 'Secciones del panel' })).not.toBeInTheDocument()
+    const menu = screen.getByRole('navigation', { name: 'Secciones del panel' })
+    expect(within(menu).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/agenda', '/cuenta'])
   })
+
+  it('en el celular, "Más" abre el resto de las secciones y se cierra con Escape', async () => {
+    vi.mocked(obtenerUsuario).mockResolvedValue({ estado: 'ok', datos: { email: 'duenio@demo.com', rol: 'admin', profesionalId: null } })
+    abrir('/agenda')
+
+    const mas = await screen.findByRole('button', { name: 'Más' })
+    expect(mas).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(mas)
+    expect(mas).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.keyDown(mas, { key: 'Escape' })
+    expect(mas).toHaveAttribute('aria-expanded', 'false')
+  })
+})
+
+describe('Colores y modo del panel', () => {
+  beforeEach(() => {
+    vi.mocked(obtenerUsuario).mockResolvedValue({ estado: 'ok', datos: ANA })
+  })
+
+  it('HU-56: usa el color del panel y, si no hay, el de la web', async () => {
+    abrir('/agenda', { colorAcento: '#2e7d32', colorPanel: null })
+    await screen.findByRole('button', { name: 'Salir' })
+    expect(document.querySelector('.panel')).toHaveStyle({ '--accent': '#2e7d32' })
+    cleanup()
+
+    abrir('/agenda', { colorAcento: '#2e7d32', colorPanel: '#c0392b' })
+    await screen.findByRole('button', { name: 'Salir' })
+    expect(document.querySelector('.panel')).toHaveStyle({ '--accent': '#c0392b' })
+  })
+
+  it('HU-58 CA2: el botón cambia el modo en este dispositivo y se mantiene al volver a entrar', async () => {
+    abrir('/agenda', { modoPanel: 'claro' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Modo oscuro' }))
+    expect(document.querySelector('.panel')).toHaveClass('panel--oscuro')
+    cleanup()
+
+    abrir('/agenda', { modoPanel: 'claro' })
+    expect(await screen.findByRole('button', { name: 'Modo claro' })).toBeInTheDocument()
+    expect(document.querySelector('.panel')).toHaveClass('panel--oscuro')
+  })
+
+  it('HU-58 CA1: sin cambiarlo en el dispositivo, arranca con el modo del local', async () => {
+    abrir('/agenda', { modoPanel: 'oscuro' })
+
+    expect(await screen.findByRole('button', { name: 'Modo claro' })).toBeInTheDocument()
+  })
+
+  it.each([[true, 'Modo claro'], [false, 'Modo oscuro']])(
+    'HU-58 CA1: en automático sigue al dispositivo (en oscuro: %s)', async (matches, boton) => {
+      vi.stubGlobal('matchMedia', () => ({ matches, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+      try {
+        abrir('/agenda', { modoPanel: 'auto' })
+
+        expect(await screen.findByRole('button', { name: boton })).toBeInTheDocument()
+      } finally {
+        cleanup()
+        vi.unstubAllGlobals()
+      }
+    })
 })

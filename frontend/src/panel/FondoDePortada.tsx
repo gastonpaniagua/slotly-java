@@ -1,8 +1,5 @@
-import { useState, type ChangeEvent, type CSSProperties } from 'react'
+import { useState, type ChangeEvent } from 'react'
 
-import { variablesDeAcento } from '../acento'
-import Encabezado from '../home/Encabezado'
-import '../home/home.css'
 import { prepararFoto } from './lookbook/fotos'
 
 // Una foto elegida que todavía no se subió: se sube al guardar, así probar una no deja nada en la base.
@@ -10,12 +7,9 @@ export type FotoNueva = { archivo: File; vista: string }
 
 type Props = {
   fondo: string
-  // La foto guardada; vacío si no tiene.
-  fotoUrl: string
-  fotoNueva: FotoNueva | null
+  // La foto elegida: la nueva o la guardada; null si no hay.
+  vista: string | null
   error?: string
-  // Lo que se está editando arriba en el formulario: la vista previa lo muestra sin guardar.
-  marca: { nombre: string; descripcion: string; logoUrl: string; colorAcento: string }
   cambiarFondo: (fondo: 'color' | 'foto') => void
   elegirFoto: (foto: FotoNueva) => void
   quitarFoto: () => void
@@ -24,11 +18,10 @@ type Props = {
 
 const ANCHO_RECOMENDADO = 1600
 
-// Fondo de la portada de la web: color liso o una foto del local, con la portada real como vista previa.
-function FondoDePortada({ fondo, fotoUrl, fotoNueva, error, marca, cambiarFondo, elegirFoto, quitarFoto, avisarError }: Props) {
+// Fondo de la portada de la web: color liso o una foto del local.
+function FondoDePortada({ fondo, vista, error, cambiarFondo, elegirFoto, quitarFoto, avisarError }: Props) {
   const [preparando, setPreparando] = useState(false)
   const [consejo, setConsejo] = useState<string | null>(null)
-  const vista = fotoNueva?.vista ?? (fotoUrl || null)
 
   async function elegir(evento: ChangeEvent<HTMLInputElement>) {
     const archivo = evento.target.files?.[0]
@@ -51,8 +44,6 @@ function FondoDePortada({ fondo, fotoUrl, fotoNueva, error, marca, cambiarFondo,
         : null)
     elegirFoto({ archivo: foto.archivo, vista: foto.vistaPrevia })
   }
-
-  const color = /^#[0-9a-fA-F]{6}$/.test(marca.colorAcento) ? marca.colorAcento : null
 
   return (
     <fieldset className="local__fondo">
@@ -84,19 +75,6 @@ function FondoDePortada({ fondo, fotoUrl, fotoNueva, error, marca, cambiarFondo,
         </div>
       )}
       {error && <p className="campo__error" role="alert">{error}</p>}
-
-      <p className="campo__ayuda">Vista previa, con los cambios sin guardar:</p>
-      {/* inert: es una muestra, sus botones no llevan a ningún lado ni reciben el foco. */}
-      <div className="local__vista" role="img" aria-label="Vista previa de la portada">
-        <div className="home local__vista-home" style={variablesDeAcento(color) as CSSProperties} inert>
-          <Encabezado puedeReservar local={{
-            nombre: marca.nombre,
-            descripcion: marca.descripcion || null,
-            logoUrl: marca.logoUrl || null,
-            fondoFotoUrl: fondo === 'foto' ? vista : null,
-          }} />
-        </div>
-      </div>
     </fieldset>
   )
 }

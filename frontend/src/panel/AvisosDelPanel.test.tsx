@@ -41,7 +41,7 @@ function abrir() {
   render(
     <MemoryRouter initialEntries={['/agenda']}>
       <Routes>
-        <Route element={<PanelConSesion local={unLocal()} />}>
+        <Route element={<PanelConSesion local={unLocal({ colorAcento: '#2e7d32' })} />}>
           <Route path="/agenda" element={<Link to="/admin/servicios">Ir a servicios</Link>} />
           <Route path="/admin/servicios" element={<p>Servicios</p>} />
         </Route>

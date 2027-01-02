@@ -2,17 +2,15 @@ import { useState, type FormEvent } from 'react'
 
 import { moverTurno } from '../api/agenda'
 import type { TurnoDeAgenda } from '../api/tipos'
-import { fechaLarga } from '../fechas'
 import { useSesion } from './sesion'
 
 type Props = {
   turno: TurnoDeAgenda
   alGuardar: () => void
-  alCancelar: () => void
 }
 
 // HU-29: mover un turno a otro día u hora, con el mismo profesional. Si el hueco está ocupado, el turno no cambia.
-function FormularioMover({ turno, alGuardar, alCancelar }: Props) {
+function FormularioMover({ turno, alGuardar }: Props) {
   const { sesionPerdida } = useSesion()
   const [fecha, setFecha] = useState(turno.inicio.slice(0, 10))
   const [hora, setHora] = useState(turno.inicio.slice(11, 16))
@@ -37,9 +35,8 @@ function FormularioMover({ turno, alGuardar, alCancelar }: Props) {
 
   const quien = turno.clienteNombre ?? 'el cliente'
   return (
-    <form className="formulario admin__formulario" onSubmit={guardar} noValidate aria-label={`Mover el turno de ${quien}`}>
-      <h2 className="mis-turnos__titulo">Mover el turno de {quien}</h2>
-      <p className="panel__texto">Ahora: {fechaLarga(turno.inicio.slice(0, 10))}, {turno.inicio.slice(11, 16)}</p>
+    <form className="formulario admin__formulario mover" onSubmit={guardar} noValidate aria-label={`Mover el turno de ${quien}`}>
+      <h3 className="mover__titulo">Mover el turno</h3>
       <div className="admin__fila">
         <div className="campo">
           <label className="campo__etiqueta" htmlFor="mover-fecha">Día nuevo</label>
@@ -51,10 +48,7 @@ function FormularioMover({ turno, alGuardar, alCancelar }: Props) {
         </div>
       </div>
       {aviso && <p className="campo__error" role="alert">{aviso}</p>}
-      <div className="turno__acciones">
-        <button type="submit" className="btn btn-primary" disabled={enviando}>{enviando ? 'Moviendo…' : 'Mover'}</button>
-        <button type="button" className="btn btn-secondary" onClick={alCancelar} disabled={enviando}>Cancelar</button>
-      </div>
+      <button type="submit" className="btn btn-primary" disabled={enviando}>{enviando ? 'Moviendo…' : 'Mover'}</button>
     </form>
   )
 }
