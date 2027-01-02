@@ -31,7 +31,7 @@ export function cancelarTurnoDelPanel(id: string): Promise<ResultadoGuardar<Turn
   return guardarEnElPanel(`/api/panel/turnos/${id}/cancelar`, 'POST')
 }
 
-// HU-30: si el cliente vino (true) o no (false), en un turno que ya empezó. Se corrige el mismo día.
+// HU-30: si el cliente vino (true) o no (false), en un turno que ya empezó. Se corrige el día del turno o el día en que se marcó.
 export function marcarAsistencia(id: string, vino: boolean): Promise<ResultadoGuardar<TurnoGuardado>> {
   return guardarEnElPanel(`/api/panel/turnos/${id}/asistencia`, 'POST', { vino })
 }

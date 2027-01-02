@@ -153,6 +153,48 @@ class DashboardTest {
     }
 
     @Test
+    @DisplayName("un día en curso se compara con el anterior hasta la misma hora")
+    void comparacionALaMismaHora() throws Exception {
+        reloj.fijar(Instant.parse("2026-11-17T14:00:00Z"));   // las 11 en Buenos Aires
+        turno(anaId, luciaId, "2026-11-17T10:00", "completado", 1000);
+        turno(anaId, luciaId, "2026-11-17T18:00", "confirmado", 2000);
+        turno(anaId, luciaId, "2026-11-16T10:00", "completado", 4000);
+        turno(anaId, luciaId, "2026-11-16T18:00", "completado", 8000);
+
+        pedir("periodo=hoy")
+                .andExpect(jsonPath("$.totales.turnos").value(2))
+                .andExpect(jsonPath("$.comparacion.hastaAhora").value(true))
+                .andExpect(jsonPath("$.comparacion.actual.ingresosEstimados").value(1000))
+                .andExpect(jsonPath("$.comparacion.anterior.ingresosEstimados").value(4000));
+        pedir("periodo=mes-pasado").andExpect(jsonPath("$.comparacion.hastaAhora").value(false));
+    }
+
+    @Test
+    @DisplayName("sin marcar: lista los terminados de cualquier fecha, los últimos primero, y marcarlos los saca")
+    void sinMarcar() throws Exception {
+        UUID viejo = turno(anaId, luciaId, "2026-09-10T10:00", "confirmado", 8000);
+        agregarServicio(viejo, barbaId, 5000);
+        UUID deHoy = turno(brunoId, luciaId, "2026-11-17T10:00", "confirmado", 7000);
+        turno(anaId, luciaId, "2026-11-17T22:15", "confirmado", 1000);   // en curso: todavía no terminó
+        turno(anaId, luciaId, "2026-11-20T10:00", "confirmado", 1000);
+        turno(anaId, luciaId, "2026-11-12T10:00", "completado", 1000);
+        bloqueo("2026-11-10T10:00");
+
+        pedir("periodo=hoy")
+                .andExpect(jsonPath("$.totales.sinMarcar").value(1))
+                .andExpect(jsonPath("$.sinMarcar.total").value(2))
+                .andExpect(jsonPath("$.sinMarcar.turnos[*].id", contains(deHoy.toString(), viejo.toString())))
+                .andExpect(jsonPath("$.sinMarcar.turnos[1].inicio").value("2026-09-10T10:00"))
+                .andExpect(jsonPath("$.sinMarcar.turnos[1].clienteNombre").value("Lucía"))
+                .andExpect(jsonPath("$.sinMarcar.turnos[1].profesionalNombre").value("Ana"))
+                .andExpect(jsonPath("$.sinMarcar.turnos[1].servicios", hasSize(2)))
+                .andExpect(jsonPath("$.sinMarcar.turnos[1].total").value(13000));
+
+        asistencia(viejo);
+        pedir("periodo=hoy").andExpect(jsonPath("$.sinMarcar.total").value(1));
+    }
+
+    @Test
     @DisplayName("un turno reprogramado no cuenta como cancelación")
     void reprogramado() throws Exception {
         UUID viejo = turno(anaId, luciaId, "2026-11-10T10:00", "cancelado", 8000);
@@ -209,7 +251,7 @@ class DashboardTest {
     @Test
     @DisplayName("comisión: al marcar 'vino' se copia la vigente; cambiarla después no toca ese turno")
     void comision() throws Exception {
-        turno(anaId, luciaId, "2026-11-03T10:00", "completado", 1000);     // completado antes de definirla: usa la actual
+        turno(anaId, luciaId, "2026-11-03T10:00", "completado", 1000);     // completado antes de definirla: se queda con la primera
         UUID turno = turno(anaId, luciaId, "2026-11-17T10:00", "confirmado", 10000);
         pedir("periodo=mes").andExpect(jsonPath("$.profesionales[0].comision").value(nullValue()));
 
@@ -222,7 +264,7 @@ class DashboardTest {
                 .andExpect(jsonPath("$.profesionales[0].realizados").value(2))
                 .andExpect(jsonPath("$.profesionales[0].facturado").value(11000))
                 .andExpect(jsonPath("$.profesionales[0].comisionPct").value(50.0))
-                .andExpect(jsonPath("$.profesionales[0].comision").value(4000 + 500))
+                .andExpect(jsonPath("$.profesionales[0].comision").value(4000 + 400))
                 .andExpect(jsonPath("$.profesionales[1].comision").value(nullValue()));
 
         // Volver a marcar "vino" el mismo día no la cambia.

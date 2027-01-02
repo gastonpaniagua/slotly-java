@@ -2,8 +2,11 @@ package ar.com.slotly.dashboard;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -13,7 +16,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 record Dashboard(LocalDate hoy, LocalDate desde, LocalDate hasta, Totales totales, Comparacion comparacion,
         ClientesDelPeriodo clientes, @Schema(allowableValues = {"dia", "semana"}) String agrupacion,
         List<PuntoDelGrafico> grafico, List<ServicioDelRanking> servicios, List<RendimientoProfesional> profesionales,
-        List<HoraDemandada> demanda) {
+        List<HoraDemandada> demanda, SinMarcar sinMarcar) {
 
     // turnos: confirmados + completados + ausentes. ingresosEstimados: completados + confirmados.
     // sinMarcar: ya terminaron y nadie marcó si el cliente vino, así que no suman a lo completado.
@@ -38,9 +41,10 @@ record Dashboard(LocalDate hoy, LocalDate desde, LocalDate hasta, Totales totale
         }
     }
 
-    // Los mismos días de los dos períodos, para que la comparación sea justa (ver Periodo).
+    // Los mismos días de los dos períodos, para que la comparación sea justa (ver Periodo). hastaAhora: el período está en
+    // curso, así que los dos se cortan a la hora actual (hoy a las 11 se compara con ayer hasta las 11).
     @Schema(name = "ComparacionDelDashboard")
-    record Comparacion(LocalDate desde, LocalDate hasta, Totales actual, Totales anterior) {
+    record Comparacion(LocalDate desde, LocalDate hasta, boolean hastaAhora, Totales actual, Totales anterior) {
     }
 
     // Solo clientes con teléfono: sin él, cada turno manual crea un cliente y todos parecerían nuevos.
@@ -62,5 +66,16 @@ record Dashboard(LocalDate hoy, LocalDate desde, LocalDate hasta, Totales totale
 
     // diaSemana: 1 lunes … 7 domingo. hora: la de inicio, en hora del local.
     record HoraDemandada(int diaSemana, int hora, int turnos) {
+    }
+
+    // Los turnos terminados que nadie marcó, de cualquier fecha: no dependen del período, para que uno del mes pasado no
+    // quede olvidado. total los cuenta todos; turnos trae los más recientes.
+    record SinMarcar(int total, List<TurnoSinMarcar> turnos) {
+    }
+
+    // inicio en hora del local.
+    record TurnoSinMarcar(UUID id,
+            @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm") @Schema(type = "string", example = "2026-11-17T10:00") LocalDateTime inicio,
+            String clienteNombre, String profesionalNombre, List<String> servicios, long total) {
     }
 }

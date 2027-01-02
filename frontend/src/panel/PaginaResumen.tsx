@@ -77,7 +77,7 @@ function PaginaResumen() {
             </div>
           </dl>
           <p className="admin__detalle">
-            Los ingresos son la suma de los precios de los turnos de la semana que no se cancelaron: es una estimación.
+            Los ingresos son la suma de los precios de los turnos de la semana, sin los cancelados ni los que no vinieron: es una estimación.
           </p>
         </>
       )}

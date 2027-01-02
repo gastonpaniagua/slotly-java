@@ -138,7 +138,12 @@ function PaginaTurno({ local }: Props) {
       </section>
 
       {/* HU-10 CA5: los datos para transferir, también en la confirmación. */}
-      {turno.transferencia && turno.estado === 'confirmado' && <DatosTransferencia datos={turno.transferencia} />}
+      {turno.transferencia && turno.estado === 'confirmado' && (
+        <>
+          <DatosTransferencia datos={turno.transferencia} />
+          <EnviarComprobante turno={turno} whatsapp={local.whatsapp} />
+        </>
+      )}
 
       <Cambios turno={turno} local={local} alCancelar={cancelar}
         linkReprogramar={`/turno/${id}/reprogramar/dia${token ? `#t=${encodeURIComponent(token)}` : ''}`} />
@@ -151,6 +156,26 @@ function PaginaTurno({ local }: Props) {
 
       <Link className="btn btn-secondary" to="/">Volver al inicio</Link>
     </main>
+  )
+}
+
+// HU-10 CA10: abre el chat con el local con un mensaje que dice de qué turno es el pago; la captura la adjunta el
+// cliente. El mensaje no lleva el nombre: la API no lo devuelve, porque el teléfono no se verifica al reservar.
+// Sin WhatsApp del local, o sin alias ni CBU a donde transferir, no aparece.
+function EnviarComprobante({ turno, whatsapp }: { turno: TurnoPublico; whatsapp: string | null }) {
+  if (!whatsapp || !(turno.transferencia?.alias || turno.transferencia?.cbu)) {
+    return null
+  }
+  const mensaje = `Hola, te paso el comprobante de la transferencia de mi turno del ${fechaLarga(turno.fecha)}, `
+    + `${turno.hora}, con ${turno.profesionalNombre} (${turno.servicios.map((s) => s.nombre).join(' + ')}). `
+    + `Total: ${formatearPrecio(turno.precioTotal)}.`
+  return (
+    <div className="turno__comprobante">
+      <a className="btn btn-secondary" href={linkDeWhatsApp(whatsapp, mensaje)} target="_blank" rel="noreferrer">
+        Enviar comprobante por WhatsApp
+      </a>
+      <p className="reserva__ayuda">Se abre el chat con el mensaje escrito: adjuntá la captura y envialo.</p>
+    </div>
   )
 }
 

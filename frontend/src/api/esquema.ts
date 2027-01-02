@@ -1689,6 +1689,7 @@ export interface components {
             nota: string | null;
             motivo: string | null;
             yaEmpezo: boolean;
+            corregible: boolean;
             mensajes: components["schemas"]["MensajeDelTurno"][];
         };
         HealthResponse: {
@@ -1724,6 +1725,7 @@ export interface components {
             desde: string;
             /** Format: date */
             hasta: string;
+            hastaAhora: boolean;
             actual: components["schemas"]["TotalesDelDashboard"];
             anterior: components["schemas"]["TotalesDelDashboard"];
         };
@@ -1743,6 +1745,7 @@ export interface components {
             servicios: components["schemas"]["ServicioDelRanking"][];
             profesionales: components["schemas"]["RendimientoProfesional"][];
             demanda: components["schemas"]["HoraDemandada"][];
+            sinMarcar: components["schemas"]["SinMarcar"];
         };
         HoraDemandada: {
             /** Format: int32 */
@@ -1788,6 +1791,11 @@ export interface components {
             /** Format: int64 */
             facturado: number;
         };
+        SinMarcar: {
+            /** Format: int32 */
+            total: number;
+            turnos: components["schemas"]["TurnoSinMarcar"][];
+        };
         TotalesDelDashboard: {
             /** Format: int64 */
             ingresosCompletados: number;
@@ -1811,6 +1819,17 @@ export interface components {
             cancelacion: number | null;
             /** Format: int64 */
             ticketPromedio: number | null;
+        };
+        TurnoSinMarcar: {
+            /** Format: uuid */
+            id: string;
+            /** @example 2026-11-17T10:00 */
+            inicio: string;
+            clienteNombre: string;
+            profesionalNombre: string;
+            servicios: string[];
+            /** Format: int64 */
+            total: number;
         };
         ClienteConHistorial: {
             cliente: components["schemas"]["ClienteAdmin"];

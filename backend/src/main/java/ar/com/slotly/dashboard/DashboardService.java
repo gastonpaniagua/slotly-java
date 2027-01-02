@@ -5,7 +5,10 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -21,7 +24,9 @@ import ar.com.slotly.dashboard.Dashboard.HoraDemandada;
 import ar.com.slotly.dashboard.Dashboard.PuntoDelGrafico;
 import ar.com.slotly.dashboard.Dashboard.RendimientoProfesional;
 import ar.com.slotly.dashboard.Dashboard.ServicioDelRanking;
+import ar.com.slotly.dashboard.Dashboard.SinMarcar;
 import ar.com.slotly.dashboard.Dashboard.Totales;
+import ar.com.slotly.dashboard.Dashboard.TurnoSinMarcar;
 import ar.com.slotly.error.SlotlyException;
 import ar.com.slotly.local.Local;
 
@@ -33,6 +38,9 @@ class DashboardService {
 
     // Con más días que estos, el gráfico va por semana: las barras de un día no se distinguirían.
     static final int MAXIMO_POR_DIA = 62;
+
+    // Cuántos turnos sin marcar se listan. Al marcarlos van entrando los que siguen.
+    static final int MAXIMO_SIN_MARCAR = 50;
 
     // Los turnos de clientes del local en un rango. Tres parámetros: local, desde y hasta (sin incluir).
     private static final String TURNOS = """
@@ -63,23 +71,30 @@ class DashboardService {
         Periodo periodo = Periodo.de(tipo, desde, hasta, hoy);
         UUID id = local.getId();
 
-        Totales totales = totales(id, zona, ahora, periodo.desde(), periodo.hasta());
+        Totales totales = totales(id, ahora, inicioDe(periodo.desde(), zona), finDe(periodo.hasta(), zona));
         String agrupacion = periodo.dias() > MAXIMO_POR_DIA ? "semana" : "dia";
-        return new Dashboard(hoy, periodo.desde(), periodo.hasta(), totales, comparacion(id, zona, ahora, periodo, totales),
+        return new Dashboard(hoy, periodo.desde(), periodo.hasta(), totales, comparacion(id, zona, ahora, hoy, periodo, totales),
                 clientes(id, zona, periodo), agrupacion, grafico(id, zona, periodo, agrupacion), servicios(id, zona, periodo),
-                profesionales(id, zona, periodo), demanda(id, zona, periodo));
+                profesionales(id, zona, periodo), demanda(id, zona, periodo), sinMarcar(id, zona, ahora));
     }
 
-    // Cambia la comisión de un profesional; null la deja sin definir.
+    // Cambia la comisión de un profesional; null la deja sin definir. Los turnos completados mientras no tenía se quedan
+    // con esta, la primera que se define: los próximos cambios ya no los tocan (HU-49 CA3).
     @Transactional
     void guardarComision(Local local, UUID profesional, BigDecimal porcentaje) {
         if (jdbc.update("UPDATE profesional SET comision_pct = ? WHERE id = ? AND local_id = ?", porcentaje, profesional,
                 local.getId()) == 0) {
             throw new SlotlyException(HttpStatus.NOT_FOUND, "PROFESIONAL_NO_ENCONTRADO", "No existe ese profesional.");
         }
+        if (porcentaje != null) {
+            jdbc.update("""
+                    UPDATE turno SET comision_pct = ?
+                    WHERE local_id = ? AND profesional_id = ? AND estado = 'completado' AND comision_pct IS NULL
+                    """, porcentaje, local.getId(), profesional);
+        }
     }
 
-    private Totales totales(UUID local, ZoneId zona, Instant ahora, LocalDate desde, LocalDate hasta) {
+    private Totales totales(UUID local, Instant ahora, Timestamp desde, Timestamp hasta) {
         return jdbc.queryForObject(TURNOS + """
                 SELECT coalesce(sum(total) FILTER (WHERE estado = 'completado'), 0) AS completado,
                        coalesce(sum(total) FILTER (WHERE estado = 'confirmado'), 0) AS por_cobrar,
@@ -94,19 +109,25 @@ class DashboardService {
                 """, (fila, n) -> Totales.de(fila.getLong("completado"), fila.getLong("por_cobrar"), fila.getLong("perdido"),
                 fila.getInt("turnos"), fila.getInt("completados"), fila.getInt("ausentes"), fila.getInt("sin_marcar"),
                 fila.getInt("cancelados")),
-                local, inicioDe(desde, zona), finDe(hasta, zona), Timestamp.from(ahora));
+                local, desde, hasta, Timestamp.from(ahora));
     }
 
-    private Comparacion comparacion(UUID local, ZoneId zona, Instant ahora, Periodo periodo, Totales totales) {
+    private Comparacion comparacion(UUID local, ZoneId zona, Instant ahora, LocalDate hoy, Periodo periodo, Totales totales) {
         if (periodo.anterior() == null) {
             return null;
         }
-        // Si el período ya terminó, su parte transcurrida es el período entero: no hace falta otra consulta.
-        Totales actual = periodo.comparable().hasta().equals(periodo.hasta()) ? totales
-                : totales(local, zona, ahora, periodo.comparable().desde(), periodo.comparable().hasta());
         Periodo.Rango anterior = periodo.anterior();
-        return new Comparacion(anterior.desde(), anterior.hasta(), actual,
-                totales(local, zona, ahora, anterior.desde(), anterior.hasta()));
+        Timestamp desdeAnterior = inicioDe(anterior.desde(), zona);
+        // Si el período ya terminó, su parte transcurrida es el período entero: no hace falta otra consulta.
+        if (!periodo.comparable().hasta().equals(hoy)) {
+            return new Comparacion(anterior.desde(), anterior.hasta(), false, totales,
+                    totales(local, ahora, desdeAnterior, finDe(anterior.hasta(), zona)));
+        }
+        // En curso: hoy va por la mitad, así que el último día del anterior se corta a la misma hora.
+        Timestamp mismaHora = Timestamp.from(anterior.hasta().atTime(LocalTime.ofInstant(ahora, zona)).atZone(zona).toInstant());
+        return new Comparacion(anterior.desde(), anterior.hasta(), true,
+                totales(local, ahora, inicioDe(periodo.desde(), zona), Timestamp.from(ahora)),
+                totales(local, ahora, desdeAnterior, mismaHora));
     }
 
     // Nuevo: su primer turno en el local (sin contar cancelados ni faltas) cae en el período.
@@ -201,6 +222,26 @@ class DashboardService {
                 FROM en_hora_del_local GROUP BY 1, 2 ORDER BY 1, 2
                 """, (fila, n) -> new HoraDemandada(fila.getInt("dia"), fila.getInt("hora"), fila.getInt("turnos")),
                 local, inicioDe(periodo.desde(), zona), finDe(periodo.hasta(), zona), zona.getId());
+    }
+
+    // De cualquier fecha, los más recientes primero: son los que mejor se recuerdan.
+    private SinMarcar sinMarcar(UUID local, ZoneId zona, Instant ahora) {
+        String pendientes = " FROM turno t WHERE t.local_id = ? AND t.tipo <> 'bloqueo' AND t.estado = 'confirmado' AND t.fin <= ? ";
+        Timestamp hasta = Timestamp.from(ahora);
+        Integer total = jdbc.queryForObject("SELECT count(*)" + pendientes, Integer.class, local, hasta);
+        List<TurnoSinMarcar> turnos = jdbc.query("""
+                SELECT t.id, t.inicio, (SELECT c.nombre FROM cliente c WHERE c.id = t.cliente_id) AS cliente,
+                       (SELECT p.nombre FROM profesional p WHERE p.id = t.profesional_id) AS profesional,
+                       ARRAY(SELECT s.nombre FROM turno_servicio ts JOIN servicio s ON s.id = ts.servicio_id
+                             WHERE ts.turno_id = t.id ORDER BY s.orden, s.nombre) AS servicios,
+                       (SELECT coalesce(sum(ts.precio), 0) FROM turno_servicio ts WHERE ts.turno_id = t.id) AS total
+                """ + pendientes + "ORDER BY t.inicio DESC, t.id LIMIT " + MAXIMO_SIN_MARCAR,
+                (fila, n) -> new TurnoSinMarcar(fila.getObject("id", UUID.class),
+                        LocalDateTime.ofInstant(fila.getTimestamp("inicio").toInstant(), zona), fila.getString("cliente"),
+                        fila.getString("profesional"), Arrays.asList((String[]) fila.getArray("servicios").getArray()),
+                        fila.getLong("total")),
+                local, hasta);
+        return new SinMarcar(total == null ? 0 : total, turnos);
     }
 
     private static Timestamp inicioDe(LocalDate dia, ZoneId zona) {

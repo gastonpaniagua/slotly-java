@@ -8,7 +8,8 @@ import ar.com.slotly.error.ValidacionException;
 
 // El rango de días que mira el dashboard, en el calendario del local, y contra qué se compara. Los dos extremos entran.
 // comparable: la parte del período que ya transcurrió (hasta hoy). Se compara con los mismos días del período anterior:
-// el 10 de diciembre, "este mes" se mide contra el 1 al 10 de noviembre, no contra noviembre entero.
+// el 10 de diciembre, "este mes" se mide contra el 1 al 10 de noviembre, no contra noviembre entero. Si llega hasta hoy,
+// DashboardService corta además los dos a la hora actual.
 record Periodo(LocalDate desde, LocalDate hasta, Rango comparable, Rango anterior) {
 
     static final int MAXIMO_DE_DIAS = 366;

@@ -125,8 +125,29 @@ class ClientesYAsistenciaTest {
         reloj.fijar(Instant.parse("2026-11-18T13:00:00Z"));   // miércoles
         asistencia(ana, turno, false)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Solo se puede corregir el mismo día del turno."));
+                .andExpect(jsonPath("$.detail").value("Solo se puede corregir el día del turno o el día en que se marcó."));
         assertThat(estado(turno)).isEqualTo("completado");
+    }
+
+    @Test
+    @DisplayName("HU-30 CA3: un turno viejo marcado tarde se corrige el día en que se marcó; al siguiente ya no")
+    void corregirUnoMarcadoTarde() throws Exception {
+        UUID turno = turno(anaId, luciaId, "2026-11-10T10:00", "confirmado");
+        asistencia(ana, turno, false).andExpect(status().isOk());
+        corregible("2026-11-10", true);
+
+        asistencia(ana, turno, true).andExpect(status().isOk());
+        assertThat(estado(turno)).isEqualTo("completado");
+
+        reloj.fijar(Instant.parse("2026-11-18T13:00:00Z"));
+        asistencia(ana, turno, false).andExpect(status().isBadRequest());
+        corregible("2026-11-10", false);
+    }
+
+    private void corregible(String dia, boolean esperado) throws Exception {
+        mockMvc.perform(get("/api/panel/agenda").header(HttpHeaders.HOST, "demo.localhost").cookie(ana)
+                        .param("desde", dia).param("dias", "1"))
+                .andExpect(jsonPath("$.turnos[0].corregible").value(esperado));
     }
 
     @Test

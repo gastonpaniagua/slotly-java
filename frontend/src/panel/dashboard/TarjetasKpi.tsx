@@ -15,18 +15,22 @@ function TarjetasKpi({ datos }: { datos: Dashboard }) {
   const { totales, clientes, comparacion } = datos
   const actual = comparacion?.actual
   const anterior = comparacion?.anterior
+  // Con turnos sin marcar, lo completado está incompleto y el cambio engaña: se ve solo en los estimados, que los suman.
+  const todoMarcado = actual?.sinMarcar === 0 && anterior?.sinMarcar === 0
 
   const tarjetas: Tarjeta[] = [
     {
       nombre: 'Ingresos completados',
       valor: formatearPrecio(totales.ingresosCompletados),
-      detalle: 'Turnos marcados como "vino"',
-      cambio: actual && anterior && variacion(actual.ingresosCompletados, anterior.ingresosCompletados),
+      detalle: totales.sinMarcar === 0 ? 'Turnos marcados como "vino"'
+        : totales.sinMarcar === 1 ? 'Falta marcar 1 turno' : `Faltan marcar ${totales.sinMarcar} turnos`,
+      cambio: todoMarcado && actual && anterior ? variacion(actual.ingresosCompletados, anterior.ingresosCompletados) : null,
     },
     {
       nombre: 'Ingresos estimados',
       valor: formatearPrecio(totales.ingresosEstimados),
       detalle: 'Completados más confirmados',
+      cambio: actual && anterior && variacion(actual.ingresosEstimados, anterior.ingresosEstimados),
     },
     {
       nombre: 'Turnos',

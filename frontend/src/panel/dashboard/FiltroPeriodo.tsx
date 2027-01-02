@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 
 import type { Filtro } from '../../api/dashboard'
 import { cantidadDeDias } from '../../fechas'
+import { MAXIMO_DE_DIAS } from './filtro'
 
 const PERIODOS = [
   { periodo: 'hoy', nombre: 'Hoy' },
@@ -9,9 +10,6 @@ const PERIODOS = [
   { periodo: 'mes', nombre: 'Este mes' },
   { periodo: 'mes-pasado', nombre: 'Mes pasado' },
 ] as const
-
-// El mismo tope que la API (Periodo.java).
-const MAXIMO_DE_DIAS = 366
 
 type Props = {
   filtro: Filtro

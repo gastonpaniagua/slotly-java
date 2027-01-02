@@ -345,10 +345,10 @@ describe('Agenda', () => {
     expect(screen.queryByRole('button', { name: 'Vino' })).not.toBeInTheDocument()
   })
 
-  it('HU-30 CA3: una marca de hoy se puede corregir; una de otro día, no', async () => {
+  it('HU-30 CA3: se corrige solo lo que la API dice que se puede corregir', async () => {
     vi.mocked(marcarAsistencia).mockReset().mockResolvedValue({ estado: 'ok', datos: { id: 'hoy' } })
     turnos = [
-      unTurno({ id: 'hoy', inicio: `${HOY}T10:00`, fin: `${HOY}T10:30`, estado: 'completado', yaEmpezo: true }),
+      unTurno({ id: 'hoy', inicio: `${HOY}T10:00`, fin: `${HOY}T10:30`, estado: 'completado', yaEmpezo: true, corregible: true }),
       unTurno({ id: 'ayer', inicio: '2026-11-16T10:00', fin: '2026-11-16T10:30', estado: 'ausente', yaEmpezo: true }),
     ]
     abrir(ANA, '/agenda?vista=semana&dia=2026-11-17')

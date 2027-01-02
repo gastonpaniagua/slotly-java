@@ -49,8 +49,10 @@ final class DashboardCsv {
         Comparacion c = datos.comparacion();
         if (c != null) {
             fila();
-            fila("Comparación", "Período elegido (hasta hoy)", c.desde() + " a " + c.hasta());
+            fila("Comparación", c.hastaAhora() ? "Período elegido (hasta ahora)" : "Período elegido",
+                    c.desde() + " a " + c.hasta() + (c.hastaAhora() ? " (hasta la misma hora)" : ""));
             fila("Ingresos completados", c.actual().ingresosCompletados(), c.anterior().ingresosCompletados());
+            fila("Ingresos estimados", c.actual().ingresosEstimados(), c.anterior().ingresosEstimados());
             fila("Turnos", c.actual().turnos(), c.anterior().turnos());
             fila("Ausentismo (%)", c.actual().ausentismo(), c.anterior().ausentismo());
             fila("Ticket promedio", c.actual().ticketPromedio(), c.anterior().ticketPromedio());

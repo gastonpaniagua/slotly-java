@@ -35,7 +35,8 @@ class ResumenAdminController {
         this.reloj = reloj;
     }
 
-    // ingresosSemana: suma de los precios copiados de los turnos de la semana que no se cancelaron.
+    // ingresosSemana: suma de los precios copiados de los turnos de la semana, sin los cancelados ni las faltas: la misma
+    // cuenta que los ingresos estimados del Dashboard Pro.
     // plan: con 'pro', el panel muestra el Dashboard Pro en lugar de estas cuatro cuentas.
     record Resumen(@Schema(allowableValues = {"base", "pro"}) String plan, LocalDate hoy, LocalDate semanaDesde,
             LocalDate semanaHasta, int turnosHoy, int turnosSemana, long ingresosSemana, int faltasSemana) {
@@ -55,7 +56,8 @@ class ResumenAdminController {
                 SELECT count(*) FILTER (WHERE t.inicio >= ? AND t.inicio < ?) AS hoy,
                        count(*) AS semana,
                        count(*) FILTER (WHERE t.estado = 'ausente') AS faltas,
-                       coalesce(sum((SELECT sum(ts.precio) FROM turno_servicio ts WHERE ts.turno_id = t.id)), 0) AS ingresos
+                       coalesce(sum((SELECT sum(ts.precio) FROM turno_servicio ts WHERE ts.turno_id = t.id))
+                                FILTER (WHERE t.estado <> 'ausente'), 0) AS ingresos
                 FROM turno t
                 WHERE t.local_id = ? AND t.tipo <> 'bloqueo' AND t.estado IN ('confirmado', 'completado', 'ausente')
                   AND t.inicio >= ? AND t.inicio < ?

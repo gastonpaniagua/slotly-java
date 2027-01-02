@@ -198,20 +198,22 @@ class TurnosPanelController {
         if (!"confirmado".equals(estado) && !yaMarcado) {
             throw new SlotlyException(HttpStatus.BAD_REQUEST, "VALIDACION", "Solo se marca un turno confirmado.");
         }
-        // CA3: una marca equivocada se corrige el mismo día del turno (en hora del local); después queda como está.
-        ZoneId zona = ZoneId.of(local.getZonaHoraria());
-        if (yaMarcado && !LocalDate.ofInstant(inicio, zona).equals(LocalDate.ofInstant(ahora, zona))) {
-            throw new SlotlyException(HttpStatus.BAD_REQUEST, "VALIDACION", "Solo se puede corregir el mismo día del turno.");
+        // CA3: una marca equivocada se corrige el día del turno o el día en que se marcó; después queda como está.
+        if (yaMarcado && !AgendaService.sePuedeCorregir(inicio, (Timestamp) turno.get("marcado_en"),
+                ZoneId.of(local.getZonaHoraria()), ahora)) {
+            throw new SlotlyException(HttpStatus.BAD_REQUEST, "VALIDACION",
+                    "Solo se puede corregir el día del turno o el día en que se marcó.");
         }
         // Con "vino" se copia la comisión vigente del profesional, como el precio (V16): si después cambia, este turno no.
         // Volver a marcar "vino" conserva la que ya tenía; con "no vino" no hay nada que cobrar.
+        // marcado_en guarda la primera marca: corregirla no da otro día para volver a cambiarla.
         jdbc.update("""
-                UPDATE turno SET estado = ?,
+                UPDATE turno SET estado = ?, marcado_en = coalesce(turno.marcado_en, ?),
                                  comision_pct = CASE WHEN ? THEN coalesce(turno.comision_pct,
                                      (SELECT p.comision_pct FROM profesional p
                                       WHERE p.local_id = turno.local_id AND p.id = turno.profesional_id)) END
                 WHERE id = ?
-                """, pedido.vino() ? "completado" : "ausente", pedido.vino(), id);
+                """, pedido.vino() ? "completado" : "ausente", Timestamp.from(ahora), pedido.vino(), id);
         return new TurnoGuardado(id);
     }
 
@@ -221,11 +223,11 @@ class TurnosPanelController {
         try {
             return usuario.esAdmin()
                     ? jdbc.queryForMap("""
-                            SELECT estado, inicio, fin, ocupado_hasta, profesional_id FROM turno
+                            SELECT estado, inicio, fin, ocupado_hasta, profesional_id, marcado_en FROM turno
                             WHERE id = ? AND local_id = ? AND tipo <> 'bloqueo' FOR UPDATE
                             """, id, local.getId())
                     : jdbc.queryForMap("""
-                            SELECT estado, inicio, fin, ocupado_hasta, profesional_id FROM turno
+                            SELECT estado, inicio, fin, ocupado_hasta, profesional_id, marcado_en FROM turno
                             WHERE id = ? AND local_id = ? AND tipo <> 'bloqueo' AND profesional_id = ? FOR UPDATE
                             """, id, local.getId(), usuario.profesionalId());
         } catch (EmptyResultDataAccessException e) {

@@ -69,12 +69,12 @@ class ResumenAdminTest {
     }
 
     @Test
-    @DisplayName("HU-33 CA1: turnos de hoy y de la semana, suma de precios de los no cancelados y cantidad de 'no vino'")
+    @DisplayName("HU-33 CA1: turnos de hoy y de la semana, ingresos sin cancelados ni faltas, y cantidad de 'no vino'")
     void resumen() throws Exception {
         turno("2026-11-17T10:00", "confirmado", 8000);    // hoy
         turno("2026-11-17T11:00", "completado", 13000);   // hoy
         turno("2026-11-17T12:00", "cancelado", 8000);     // hoy, pero cancelado: no cuenta
-        turno("2026-11-16T10:00", "ausente", 8000);       // lunes: falta (y su precio estimado cuenta)
+        turno("2026-11-16T10:00", "ausente", 8000);       // lunes: falta (cuenta como turno, pero no como ingreso)
         turno("2026-11-22T19:00", "confirmado", 5000);    // domingo, último día de la semana
         turno("2026-11-23T10:00", "confirmado", 8000);    // lunes siguiente: fuera
         turno("2026-11-15T10:00", "completado", 8000);    // domingo anterior: fuera
@@ -90,7 +90,7 @@ class ResumenAdminTest {
                 .andExpect(jsonPath("$.semanaHasta").value("2026-11-22"))
                 .andExpect(jsonPath("$.turnosHoy").value(2))
                 .andExpect(jsonPath("$.turnosSemana").value(4))
-                .andExpect(jsonPath("$.ingresosSemana").value(8000 + 13000 + 8000 + 5000))
+                .andExpect(jsonPath("$.ingresosSemana").value(8000 + 13000 + 5000))
                 .andExpect(jsonPath("$.faltasSemana").value(1));
     }
 

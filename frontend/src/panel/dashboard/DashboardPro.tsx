@@ -1,22 +1,25 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
 
-import { descargarCsv, parametrosDe, verDashboard, type Filtro } from '../../api/dashboard'
+import { descargarCsv, parametrosDe, verDashboard } from '../../api/dashboard'
 import type { Dashboard } from '../../api/tipos'
 import { textoDelRango } from '../../fechas'
 import { useSesion } from '../sesion'
+import { filtroDeLaDireccion } from './filtro'
 import FiltroPeriodo from './FiltroPeriodo'
 import GraficoPorDia from './GraficoPorDia'
 import MapaDeDemanda from './MapaDeDemanda'
 import RankingServicios from './RankingServicios'
 import TablaProfesionales from './TablaProfesionales'
 import TarjetasKpi from './TarjetasKpi'
+import TurnosSinMarcar from './TurnosSinMarcar'
 import './dashboard.css'
 
-// El Resumen del plan Pro. Todo lo que hay abajo del filtro sale de un solo pedido, así los números siempre coinciden.
+// El Resumen del plan Pro. El período vive en la dirección: volver desde la agenda o recargar muestra el mismo. Todo lo que hay abajo del filtro sale de un solo pedido, así los números siempre coinciden.
 function DashboardPro() {
   const { sesionPerdida } = useSesion()
-  const [filtro, setFiltro] = useState<Filtro>({ periodo: 'mes' })
+  const [parametros, setParametros] = useSearchParams()
+  const filtro = useMemo(() => filtroDeLaDireccion(parametros), [parametros])
   const [intento, setIntento] = useState(0)
   const [datos, setDatos] = useState<Dashboard | null>(null)
   // El último pedido que terminó, bien o mal: si no es el actual, se está cargando.
@@ -70,7 +73,8 @@ function DashboardPro() {
       </div>
       {descarga === 'error' && <p className="dash-error" role="alert">No pudimos exportar el resumen. Probá de nuevo.</p>}
 
-      <FiltroPeriodo filtro={filtro} desde={datos?.desde ?? ''} hasta={datos?.hasta ?? ''} alCambiar={setFiltro} />
+      <FiltroPeriodo filtro={filtro} desde={datos?.desde ?? ''} hasta={datos?.hasta ?? ''}
+        alCambiar={(nuevo) => setParametros(parametrosDe(nuevo), { replace: true })} />
 
       {error && (
         <div className="reserva__error" role="alert">
@@ -85,14 +89,9 @@ function DashboardPro() {
         <div className="dash-contenido" aria-busy={cargando}>
           <p className="panel__texto">
             Del {textoDelRango(datos.desde, datos.hasta)}.
-            {datos.comparacion && ` Los cambios son contra los mismos días de antes: ${textoDelRango(datos.comparacion.desde, datos.comparacion.hasta)}.`}
+            {datos.comparacion && ` Los cambios son contra el período anterior (${textoDelRango(datos.comparacion.desde, datos.comparacion.hasta)}${datos.comparacion.hastaAhora ? ', hasta esta misma hora' : ''}).`}
           </p>
-          {datos.totales.sinMarcar > 0 && (
-            <p className="dash-aviso">
-              {datos.totales.sinMarcar === 1 ? 'Hay 1 turno terminado sin marcar' : `Hay ${datos.totales.sinMarcar} turnos terminados sin marcar`}.
-              {' '}Hasta que indiques si vinieron, no suman a los ingresos completados. <Link className="link" to="/agenda">Ir a la agenda</Link>
-            </p>
-          )}
+          <TurnosSinMarcar sinMarcar={datos.sinMarcar} cargando={cargando} alMarcar={volverAPedir} />
           <TarjetasKpi datos={datos} />
           {/* Con un solo día, el gráfico por día sería una sola barra. */}
           {datos.grafico.length > 1 && <GraficoPorDia puntos={datos.grafico} agrupacion={datos.agrupacion} />}

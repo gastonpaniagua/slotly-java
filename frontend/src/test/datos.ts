@@ -51,6 +51,7 @@ export function unTurno(datos: Partial<TurnoDeAgenda> = {}): TurnoDeAgenda {
     nota: null,
     motivo: null,
     yaEmpezo: false,
+    corregible: false,
     mensajes: [],
     ...datos,
   }

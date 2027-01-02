@@ -413,7 +413,7 @@ fetch('/api/admin/servicios').then(r => r.status)
 **C14** · Turnos, ingresos y faltas de esta semana (de lunes a domingo, en hora del local):
 
 ```bash
-docker compose exec db psql -U slotly -d slotly -c "WITH s AS (SELECT date_trunc('week', now() AT TIME ZONE 'America/Argentina/Buenos_Aires') AS lunes) SELECT count(*) AS turnos, count(*) FILTER (WHERE t.estado = 'ausente') AS faltas, coalesce(sum((SELECT sum(precio) FROM turno_servicio ts WHERE ts.turno_id = t.id)), 0) AS ingresos FROM turno t, s WHERE t.tipo <> 'bloqueo' AND t.estado IN ('confirmado', 'completado', 'ausente') AND t.inicio AT TIME ZONE 'America/Argentina/Buenos_Aires' >= s.lunes AND t.inicio AT TIME ZONE 'America/Argentina/Buenos_Aires' < s.lunes + interval '7 days';"
+docker compose exec db psql -U slotly -d slotly -c "WITH s AS (SELECT date_trunc('week', now() AT TIME ZONE 'America/Argentina/Buenos_Aires') AS lunes) SELECT count(*) AS turnos, count(*) FILTER (WHERE t.estado = 'ausente') AS faltas, coalesce(sum((SELECT sum(precio) FROM turno_servicio ts WHERE ts.turno_id = t.id)) FILTER (WHERE t.estado <> 'ausente'), 0) AS ingresos FROM turno t, s WHERE t.tipo <> 'bloqueo' AND t.estado IN ('confirmado', 'completado', 'ausente') AND t.inicio AT TIME ZONE 'America/Argentina/Buenos_Aires' >= s.lunes AND t.inicio AT TIME ZONE 'America/Argentina/Buenos_Aires' < s.lunes + interval '7 days';"
 ```
 
 ## Etapa 8 · Mensajes y avisos
@@ -512,11 +512,12 @@ Quedan solo con tests automáticos: el corte del día en hora del local, la comp
 | CP-HU48-01 | Los períodos (CA1) | Admin | 1. Resumen 2. Tocar cada período 3. Personalizado: del 1 al 10 del mes pasado → Ver | Arranca en "Este mes"; el texto dice los días que se ven y todo cambia junto | | | |
 | CP-HU48-02 | Rango al revés (CA1) | Admin | 1. Personalizado, con "Hasta" anterior a "Desde" → Ver | Avisa que el último día tiene que ser igual o posterior; los números no cambian | | | |
 | CP-HU48-03 | Los números coinciden con la base (CA2) | Admin | 1. Resumen → Este mes 2. Correr C20 | Ingresos completados y estimados, turnos y ausentes iguales a C20 | | | |
-| CP-HU48-04 | Turnos sin marcar (CA4) | Admin, con el aviso a la vista | 1. Anotar cuántos dice 2. "Ir a la agenda" → un turno pasado sin marcar → "Vino" 3. Volver a Resumen | El aviso baja en uno y los ingresos completados suben lo que vale ese turno | | | |
+| CP-HU48-04 | Turnos sin marcar (CA4) | Admin, con turnos en "Turnos sin marcar" | 1. Mes pasado o el período que incluya el turno; anotar el total de la lista y los ingresos completados 2. "Vino" en un turno de la lista 3. "Corregir: no vino" | Tras el paso 2, el total baja en uno y los ingresos completados suben lo que vale ese turno; tras el 3, vuelven a bajar y el turno queda como "no vino" | | | |
 | CP-HU48-05 | Gráfico por día y por semana (CA5) | Admin | 1. Este mes: pasar por una barra 2. Tocar "Turnos" 3. Personalizado: los últimos 75 días → Ver 4. "Ver los datos en una tabla" | La barra muestra su día y sus números; el rango largo va por semana; la tabla tiene los mismos datos | | | |
 | CP-HU48-06 | Se ve bien en el celular | Admin, Chrome | 1. F12 → Ctrl+Shift+M → "iPhone SE" 2. Recorrer el dashboard | La página no desborda a lo ancho; la tabla de profesionales se desliza | | | |
 | CP-HU49-01 | Definir una comisión (CA1, CA2) | Admin, Ana sin comisión | 1. Este mes → comisión de Ana → `40,5` → Guardar | "A pagar" pasa a ser el 40,5 % de lo facturado | | | |
 | CP-HU49-02 | Lo cerrado no cambia (CA3) | Admin, Bruno con 45 % | 1. Anotar "A pagar" de Bruno 2. Cambiar su comisión a `50` | Muestra 50 % y "A pagar" sigue igual | | | |
+| CP-HU49-03 | La primera comisión queda fija (CA3) | Admin, Ana sin comisión (datos de ejemplo recién cargados) | 1. Mes pasado → comisión de Ana → `40` → Guardar 2. Anotar "A pagar" 3. Cambiarla a `50` | Con 40, "A pagar" es el 40 % de lo facturado; con 50, muestra 50 % y "A pagar" sigue igual | | | |
 | CP-HU50-01 | Abrir el CSV en Excel (CA1, CA2) | Admin | 1. Mes pasado → "Exportar CSV" 2. Abrirlo en Excel | Cada dato en su columna, acentos bien y los mismos números que la pantalla | | | |
 | CP-HU51-01 | Plan Base (CA1, CA2) | Admin | 1. Correr S30 2. Recargar Resumen 3. Correr C21 en la consola 4. Correr S31 | Se ven solo las cuatro tarjetas; C21 devuelve 403 y `PLAN_INSUFICIENTE` | | | |
 | CP-HU51-02 | Un profesional no entra (CA3) | Bruno | 1. Abrir `demo.localhost:5173/admin/resumen` | "No tenés permiso para ver esto" | | | |

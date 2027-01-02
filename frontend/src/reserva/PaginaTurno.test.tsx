@@ -19,6 +19,8 @@ const TURNO: TurnoPublico = {
 
 const LOCAL = unLocal({ direccion: 'San Martín 1200', ciudad: 'Villa María', whatsapp: '+5493534000000' })
 
+const COMPROBANTE = 'Enviar comprobante por WhatsApp'
+
 beforeEach(() => {
   vi.mocked(obtenerTurno).mockReset()
   vi.mocked(cancelarTurno).mockReset()
@@ -62,6 +64,32 @@ describe('Mi turno', () => {
     expect(resumen).toHaveTextContent('Pago: Transferencia')
     expect(screen.getByText('barberia.demo')).toBeInTheDocument()
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '6')
+  })
+
+  it('HU-10 CA10: con transferencia, "Enviar comprobante" abre el WhatsApp del local con los datos del turno', async () => {
+    conTurno()
+
+    abrir('/turno/abc#t=secreto')
+
+    const link = new URL((await screen.findByRole<HTMLAnchorElement>('link', { name: COMPROBANTE })).href)
+    expect(link.origin + link.pathname).toBe('https://wa.me/5493534000000')
+    expect(link.searchParams.get('text')).toBe('Hola, te paso el comprobante de la transferencia de mi turno del '
+      + 'martes 17 de noviembre, 10:30, con Bruno (Corte + Barba). Total: $ 13.000.')
+    expect(link.href).not.toContain('secreto')
+  })
+
+  it.each<[string, Partial<TurnoPublico>, string | null]>([
+    ['el pago es en efectivo', { formaPago: 'efectivo', transferencia: null }, '+5493534000000'],
+    ['el turno está cancelado', { estado: 'cancelado', puedeCambiar: false }, '+5493534000000'],
+    ['el local no cargó alias ni CBU', { transferencia: { alias: null, cbu: null, titular: null } }, '+5493534000000'],
+    ['el local no cargó su WhatsApp', {}, null],
+  ])('HU-10 CA10: "Enviar comprobante" no aparece si %s', async (_caso, datos, whatsapp) => {
+    conTurno(datos)
+
+    abrir('/turno/abc#t=secreto', unLocal({ whatsapp }))
+
+    await screen.findByRole('heading', { name: 'Tu turno' })
+    expect(screen.queryByRole('link', { name: COMPROBANTE })).not.toBeInTheDocument()
   })
 
   it('HU-19 CA1: muestra la dirección del local', async () => {
