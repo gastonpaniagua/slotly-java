@@ -238,6 +238,7 @@ class AgendaTest {
                         .param("dias", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hoy").value(MARTES))
+                .andExpect(jsonPath("$.ahora").value(MARTES + "T21:30"))
                 .andExpect(jsonPath("$.desde").value(MARTES))
                 .andExpect(jsonPath("$.turnos[*].id", contains(deHoy.toString())));
         agenda(sesionAna, "2026-11-23", 7, null).andExpect(jsonPath("$.hoy").value(MARTES));
@@ -256,6 +257,51 @@ class AgendaTest {
                         .param("desde", "17/11/2026").param("dias", "1"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.codigo").value("VALIDACION"));
+    }
+
+    @Test
+    @DisplayName("HU-59 CA4: con el plan base, el admin ve los turnos sin marcar de todo el local, los más recientes primero")
+    void sinMarcarDelLocal() throws Exception {
+        UUID viejo = turno(anaId, "reserva", "confirmado", "2026-09-10", "10:00", "10:45", luciaId, corteId, barbaId);
+        UUID deHoy = turno(brunoId, "manual", "confirmado", MARTES, "21:00", "21:30", luciaId, corteId);   // termina justo ahora
+        turno(anaId, "reserva", "confirmado", MARTES, "21:15", "21:45", luciaId, corteId);                 // todavía no terminó
+        turno(anaId, "reserva", "completado", MARTES, "10:00", "10:30", luciaId, corteId);
+        turno(anaId, "reserva", "ausente", MARTES, "11:00", "11:30", luciaId, corteId);
+        turno(anaId, "reserva", "cancelado", MARTES, "12:00", "12:30", luciaId, corteId);
+        turno(anaId, "bloqueo", "confirmado", MARTES, "16:00", "17:00", null);
+        UUID otraId = jdbc.queryForObject("SELECT local_id FROM profesional WHERE id = ?", UUID.class, carlaId);
+        jdbc.update("""
+                INSERT INTO turno (local_id, profesional_id, tipo, estado, inicio, fin, ocupado_hasta, cliente_id)
+                VALUES (?, ?, 'manual', 'confirmado', '2026-11-17T10:00-03:00', '2026-11-17T10:30-03:00', '2026-11-17T10:30-03:00',
+                        ?)
+                """, otraId, carlaId, crear("INSERT INTO cliente (local_id, nombre) VALUES (?, 'De otro local') RETURNING id", otraId));
+
+        sinMarcar(sesionDuenio)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.turnos[*].id", contains(deHoy.toString(), viejo.toString())))
+                .andExpect(jsonPath("$.turnos[1].inicio").value("2026-09-10T10:00"))
+                .andExpect(jsonPath("$.turnos[1].clienteNombre").value("Lucía"))
+                .andExpect(jsonPath("$.turnos[1].profesionalNombre").value("Ana"))
+                .andExpect(jsonPath("$.turnos[1].servicios", contains("Corte", "Barba")));
+    }
+
+    @Test
+    @DisplayName("HU-59 CA4: un profesional ve solo los suyos, y sin sesión no se ven")
+    void sinMarcarPropios() throws Exception {
+        UUID deAna = turno(anaId, "reserva", "confirmado", MARTES, "10:00", "10:30", luciaId, corteId);
+        turno(brunoId, "reserva", "confirmado", MARTES, "10:00", "10:30", luciaId, corteId);
+
+        sinMarcar(sesionAna)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.turnos[*].id", contains(deAna.toString())));
+        mockMvc.perform(get("/api/panel/sin-marcar").header(HttpHeaders.HOST, "demo.localhost"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private ResultActions sinMarcar(Cookie sesion) throws Exception {
+        return mockMvc.perform(get("/api/panel/sin-marcar").header(HttpHeaders.HOST, "demo.localhost").cookie(sesion));
     }
 
     private ResultActions agenda(Cookie sesion, String desde, int dias, String profesional) throws Exception {

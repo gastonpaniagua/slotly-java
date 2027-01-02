@@ -1,0 +1,265 @@
+/* Apariencia y primer ingreso (HU-56 y HU-57). */
+
+/* El título y "Guardar" quedan a la vista: la página es larga. */
+.apariencia__barra {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  background: var(--color-bg);
+}
+
+.apariencia__columnas {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-2);
+}
+
+@media (min-width: 1200px) {
+  .apariencia__columnas {
+    grid-template-columns: minmax(0, 1fr) 472px;
+    align-items: start;
+  }
+}
+
+.apariencia__columna {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.apariencia__tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+/* El título de un fieldset se dibuja sobre el borde: así entra en la tarjeta, como los demás. */
+.apariencia__tarjeta > legend {
+  float: left;
+  padding: 0;
+}
+
+/* La tarjeta ya da el aire de arriba. */
+.apariencia__tarjeta > .mis-turnos__titulo {
+  margin: 0;
+}
+
+.apariencia__opcion .campo__ayuda {
+  color: var(--color-text-soft);
+}
+
+.apariencia__opcion {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2) 0;
+}
+
+/* Elegir un color */
+.elegir-color {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.elegir-color__muestras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.elegir-color__muestra {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--muestra);
+  cursor: pointer;
+}
+
+/* El elegido, con un aro del color del texto: se ve sobre cualquier color y en los dos modos. */
+.elegir-color__muestra[aria-pressed="true"] {
+  border: 3px solid var(--color-surface);
+  box-shadow: 0 0 0 3px var(--color-text);
+}
+
+.elegir-color .elegir-color__codigo {
+  width: 120px;
+  min-height: var(--control-h);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+/* Vista previa de la web: la portada real a la mitad de su tamaño. */
+.vista-web {
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  overflow: hidden;
+}
+
+.vista-web__direccion {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-border);
+  color: var(--color-text-soft);
+  font-size: var(--fs-badge);
+  line-height: var(--lh-badge);
+}
+
+.vista-web__home {
+  min-height: 0;
+  zoom: .5;
+}
+
+/* Vista previa del panel */
+.vista-panel {
+  display: flex;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--fs-badge);
+  line-height: var(--lh-badge);
+  overflow: hidden;
+}
+
+.vista-panel__menu {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  background: var(--menu-fondo);
+  color: var(--menu-texto);
+}
+
+.vista-panel__menu span {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.vista-panel__menu .vista-panel__activa {
+  background: var(--menu-activo);
+  color: var(--menu-activo-texto);
+  font-weight: var(--fw-semibold);
+}
+
+.vista-panel__contenido {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-3);
+}
+
+.vista-panel__barra,
+.vista-panel__turno {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.vista-panel__boton {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: var(--fw-semibold);
+}
+
+.vista-panel__tarjeta {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.vista-panel__turno {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--accent-tint);
+}
+
+.vista-panel__turno--ahora {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+/* Primer ingreso: a la izquierda se elige, a la derecha se ve. En celular, una cosa debajo de la otra. */
+.primer-ingreso {
+  display: grid;
+  min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.primer-ingreso__elegir,
+.primer-ingreso__vistas {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--space-8) var(--gutter);
+}
+
+.primer-ingreso__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+}
+
+.primer-ingreso__titulo {
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: var(--fw-semibold);
+}
+
+.primer-ingreso__vistas {
+  align-items: center;
+  gap: var(--space-3);
+  background: var(--menu-fondo);
+  color: #ffffff;
+}
+
+.primer-ingreso__vistas > * {
+  width: 100%;
+  max-width: 440px;
+}
+
+.primer-ingreso__vistas > .mis-turnos__titulo:not(:first-child) {
+  margin-top: var(--space-4);
+}
+
+@media (min-width: 960px) {
+  .primer-ingreso {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .primer-ingreso__elegir,
+  .primer-ingreso__vistas {
+    padding: var(--space-8);
+  }
+
+  .primer-ingreso__titulo {
+    font-size: 40px;
+  }
+}

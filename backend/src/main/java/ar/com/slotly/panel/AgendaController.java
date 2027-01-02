@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 
 import ar.com.slotly.local.LocalResolver;
 import ar.com.slotly.panel.AgendaService.Agenda;
+import ar.com.slotly.panel.TurnosSinMarcar.SinMarcar;
 import ar.com.slotly.usuario.UsuarioSesion;
 
 // La agenda del panel. Necesita sesión (SecurityConfig) y que sea del local del subdominio (SesionDelLocalFilter).
@@ -37,5 +38,12 @@ class AgendaController {
             @Parameter(description = "Id del profesional o \"todos\" (solo el admin). Si falta: un profesional ve la suya y el admin, la de todos")
             @RequestParam(required = false) String profesional) {
         return agendas.ver(localResolver.resolver(host), usuario, desde, dias, profesional);
+    }
+
+    @GetMapping("/api/panel/sin-marcar")
+    @Operation(summary = "Turnos terminados sin marcar: el admin, los de todo el local; un profesional, los suyos (HU-59)")
+    SinMarcar sinMarcar(@Parameter(hidden = true) @RequestHeader(HttpHeaders.HOST) String host,
+            @AuthenticationPrincipal UsuarioSesion usuario) {
+        return agendas.sinMarcar(localResolver.resolver(host), usuario);
     }
 }

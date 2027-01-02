@@ -18,6 +18,10 @@ public record LocalPublicoResponse(
         @Schema(types = {"string", "null"}) String colorAcento,
         // Null si el local eligió color liso, aunque tenga una foto guardada.
         @Schema(types = {"string", "null"}) String fondoFotoUrl,
+        // Cómo se ve el panel. Va acá, y no con la sesión, porque la pantalla de ingreso también lo usa.
+        // Null: el mismo color que la web.
+        @Schema(types = {"string", "null"}) String colorPanel,
+        @Schema(allowableValues = {"claro", "oscuro", "auto"}) String modoPanel,
         @Schema(types = {"string", "null"}) String whatsapp,
         @Schema(types = {"string", "null"}) String instagram,
         @Schema(types = {"string", "null"}) String tiktok,
@@ -42,6 +46,8 @@ public record LocalPublicoResponse(
                 local.getLogoUrl(),
                 local.getColorAcento(),
                 local.getFotoDePortada(),
+                local.getColorPanel(),
+                local.getModoPanel(),
                 local.getWhatsapp(),
                 local.getInstagram(),
                 local.getTiktok(),

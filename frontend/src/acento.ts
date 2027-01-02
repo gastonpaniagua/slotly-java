@@ -2,14 +2,14 @@
 // Cualquier color tiene que leerse bien: si es muy claro (amarillo), el texto encima pasa a oscuro
 // y el color para texto se oscurece hasta llegar a contraste WCAG AA (4,5:1).
 
-type Rgb = [number, number, number]
+export type Rgb = [number, number, number]
 
-const ACENTO_SLOTLY = '#1f2937'
-const BLANCO: Rgb = [255, 255, 255]
-const NEGRO: Rgb = [0, 0, 0]
+export const ACENTO_SLOTLY = '#1f2937'
+export const BLANCO: Rgb = [255, 255, 255]
+export const NEGRO: Rgb = [0, 0, 0]
 const TINTA: Rgb = [17, 24, 39] // #111827, el texto principal
 
-function aRgb(hex: string): Rgb {
+export function aRgb(hex: string): Rgb {
   let h = hex.trim().replace('#', '')
   if (h.length === 3) {
     h = h.split('').map((c) => c + c).join('')
@@ -20,12 +20,12 @@ function aRgb(hex: string): Rgb {
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb
 }
 
-function aHex(rgb: Rgb): string {
+export function aHex(rgb: Rgb): string {
   return '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('')
 }
 
 // Mezcla a con b en proporción t (0 = todo a, 1 = todo b).
-function mezclar(a: Rgb, b: Rgb, t: number): Rgb {
+export function mezclar(a: Rgb, b: Rgb, t: number): Rgb {
   return a.map((v, i) => Math.round(v * (1 - t) + b[i] * t)) as Rgb
 }
 
@@ -39,7 +39,7 @@ function luminancia(rgb: Rgb): number {
   }, 0)
 }
 
-function contraste(a: Rgb, b: Rgb): number {
+export function contraste(a: Rgb, b: Rgb): number {
   const la = luminancia(a)
   const lb = luminancia(b)
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)

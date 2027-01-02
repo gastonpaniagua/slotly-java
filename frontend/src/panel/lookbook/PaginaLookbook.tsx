@@ -4,7 +4,7 @@ import { listarProfesionales, listarServicios, verLocal } from '../../api/admin'
 import { listarCategorias, listarTrabajos, verRevista } from '../../api/lookbook'
 import type { ResultadoPanel } from '../../api/panel'
 import type {
-  CategoriaAdmin, ConfiguracionDelLocal, ProfesionalAdmin, RevistaAdmin, ServicioAdmin, TrabajoAdmin,
+  CategoriaAdmin, ConfiguracionDelLocal, LocalPublico, ProfesionalAdmin, RevistaAdmin, ServicioAdmin, TrabajoAdmin,
 } from '../../api/tipos'
 import { useSesion } from '../sesion'
 import SeccionCategorias from './SeccionCategorias'
@@ -32,7 +32,8 @@ const PESTANIAS: { id: Pestania; nombre: string }[] = [
 ]
 
 // El Lookbook del local (HU-44, HU-45, HU-46): los trabajos de la revista, sus categorías y cómo se ve.
-function PaginaLookbook() {
+// La marca (logo y color de la web) es para la vista previa.
+function PaginaLookbook({ marca }: { marca: Pick<LocalPublico, 'logoUrl' | 'colorAcento'> }) {
   const { sesionPerdida } = useSesion()
   const [datos, setDatos] = useState<DatosDelLookbook | null>(null)
   const [error, setError] = useState(false)
@@ -114,7 +115,7 @@ function PaginaLookbook() {
           <SeccionTrabajos datos={datos} cambiar={cambiar} recargarCategorias={recargarCategorias} />
         )}
         {pestania === 'categorias' && <SeccionCategorias datos={datos} cambiar={cambiar} />}
-        {pestania === 'revista' && <SeccionRevista datos={datos} cambiar={cambiar} />}
+        {pestania === 'revista' && <SeccionRevista datos={datos} marca={marca} cambiar={cambiar} />}
       </div>
     </section>
   )

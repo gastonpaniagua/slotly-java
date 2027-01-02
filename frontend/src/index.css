@@ -1,5 +1,7 @@
-/* Slotly — tokens del diseño (Claude Design). Solo modo claro. */
-:root {
+/* Slotly — tokens del diseño (Claude Design). La web, solo en modo claro; el panel puede ser oscuro (D16). */
+/* .tema-claro: una muestra de la web dentro del panel, que puede estar en modo oscuro o en otro color (D16). */
+:root,
+.tema-claro {
   /* Superficies */
   --color-bg: #f7f8fa;
   --color-surface: #ffffff;
@@ -18,6 +20,10 @@
   --color-divider: #f0f1f3;
   --color-skeleton: #e5e7eb;
 
+  color-scheme: light;
+}
+
+:root {
   /* Acento: la home los pisa con los del local (acento.ts). Por defecto, el gris de Slotly. */
   --accent: #1f2937;
   --accent-contrast: #ffffff;
@@ -82,7 +88,6 @@
   --control-h: 48px;
   --control-h-lg: 52px;
 
-  color-scheme: light;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -199,7 +204,20 @@ img {
   cursor: not-allowed;
 }
 
-/* Links */
+.tema-claro {
+  color: var(--color-text);
+}
+
+/* Links. Varios son botones: sin esto se verían con el estilo del navegador. :where no suma peso, así cada pantalla
+   puede cambiarles el tamaño. */
+:where(button).link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
 .link {
   color: var(--accent-ink);
   text-decoration: underline;

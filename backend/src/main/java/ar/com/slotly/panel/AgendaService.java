@@ -42,12 +42,15 @@ class AgendaService {
     private final JdbcTemplate jdbc;
     private final ProfesionalRepository profesionales;
     private final HorarioRepository horarios;
+    private final TurnosSinMarcar sinMarcar;
     private final Clock reloj;
 
-    AgendaService(JdbcTemplate jdbc, ProfesionalRepository profesionales, HorarioRepository horarios, Clock reloj) {
+    AgendaService(JdbcTemplate jdbc, ProfesionalRepository profesionales, HorarioRepository horarios,
+            TurnosSinMarcar sinMarcar, Clock reloj) {
         this.jdbc = jdbc;
         this.profesionales = profesionales;
         this.horarios = horarios;
+        this.sinMarcar = sinMarcar;
         this.reloj = reloj;
     }
 
@@ -82,9 +85,12 @@ class AgendaService {
     record MensajeDelTurno(String tipo, String estado) {
     }
 
-    // hoy: el día de hoy en la zona del local (el front no lo calcula con el reloj del navegador).
+    // ahora: la hora del local, para la línea de la grilla (HU-59 CA2). hoy: el día de hoy en la zona del local. El front
+    // no los calcula con el reloj del navegador.
     // desde y hasta: el primer y el último día pedidos.
-    record Agenda(LocalDate hoy, LocalDate desde, LocalDate hasta, List<ProfesionalDeAgenda> profesionales,
+    record Agenda(
+            @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm") @Schema(type = "string", example = "2026-11-17T11:25") LocalDateTime ahora,
+            LocalDate hoy, LocalDate desde, LocalDate hasta, List<ProfesionalDeAgenda> profesionales,
             List<FranjaDeAgenda> franjas, List<TurnoDeAgenda> turnos) {
     }
 
@@ -95,16 +101,22 @@ class AgendaService {
         List<Profesional> quienes = deQuien(local, usuario, profesionalPedido);
         List<UUID> ids = quienes.stream().map(Profesional::getId).toList();
         ZoneId zona = ZoneId.of(local.getZonaHoraria());
-        LocalDate hoy = LocalDate.ofInstant(reloj.instant(), zona);
+        LocalDateTime ahora = LocalDateTime.ofInstant(reloj.instant(), zona);
+        LocalDate hoy = ahora.toLocalDate();
         if (desde == null) {
             desde = hoy;
         }
         LocalDate hasta = desde.plusDays(dias - 1);
 
-        return new Agenda(hoy, desde, hasta,
+        return new Agenda(ahora, hoy, desde, hasta,
                 quienes.stream().map(p -> new ProfesionalDeAgenda(p.getId(), p.getNombre())).toList(),
                 franjas(local, ids, desde, dias),
                 turnos(local, ids, zona, desde.atStartOfDay(zona).toInstant(), hasta.plusDays(1).atStartOfDay(zona).toInstant()));
+    }
+
+    // HU-59 CA4: los turnos sin marcar, con cualquier plan. El admin ve los de todo el local; un profesional, los suyos.
+    TurnosSinMarcar.SinMarcar sinMarcar(Local local, UsuarioSesion usuario) {
+        return sinMarcar.buscar(local, usuario.esAdmin() ? null : usuario.profesionalId(), reloj.instant());
     }
 
     // De quién es la agenda que se pide. Un profesional ve solo la suya (HU-17 CA3). El admin ve la de todos o la

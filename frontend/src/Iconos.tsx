@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
-// Íconos de línea de la home. Son decorativos: el texto de al lado dice lo mismo, así que los lectores los saltean.
-function Icono({ tamano, trazo = 2, children }: { tamano: number; trazo?: number; children: ReactNode }) {
+// Íconos de línea de la home y del panel. Son decorativos: el texto de al lado dice lo mismo, así que los lectores los saltean.
+export function Icono({ tamano, trazo = 2, children }: { tamano: number; trazo?: number; children: ReactNode }) {
   return (
     <svg aria-hidden="true" width={tamano} height={tamano} viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth={trazo} strokeLinecap="round" strokeLinejoin="round">

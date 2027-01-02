@@ -1,16 +1,16 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { borrarBloqueo, cancelarTurnoDelPanel, crearTurnoManual, marcarAsistencia, moverTurno } from '../api/agenda'
-import { obtenerAgenda } from '../api/panel'
-import type { Agenda, FranjaDeAgenda, TurnoDeAgenda, UsuarioPanel } from '../api/tipos'
+import { obtenerAgenda, obtenerSinMarcar } from '../api/panel'
+import type { Agenda, FranjaDeAgenda, TurnoDeAgenda, TurnoSinMarcar, UsuarioPanel } from '../api/tipos'
 import { sumarDias } from '../fechas'
 import { unLocal, unServicio, unTurno } from '../test/datos'
 import PaginaAgenda from './PaginaAgenda'
 import { ContextoSesion } from './sesion'
 
-vi.mock('../api/panel', () => ({ obtenerAgenda: vi.fn() }))
+vi.mock('../api/panel', () => ({ obtenerAgenda: vi.fn(), obtenerSinMarcar: vi.fn() }))
 vi.mock('../api/agenda', () => ({
   borrarBloqueo: vi.fn(), crearBloqueo: vi.fn(), crearTurnoManual: vi.fn(), moverTurno: vi.fn(), cancelarTurnoDelPanel: vi.fn(),
   marcarAsistencia: vi.fn(),
@@ -22,14 +22,16 @@ const DUENIO: UsuarioPanel = { email: 'duenio@demo.com', rol: 'admin', profesion
 
 const LOCAL = unLocal({ servicios: [unServicio({ id: 'corte', nombre: 'Corte' }), unServicio({ id: 'barba', nombre: 'Barba' })] })
 
+let ahora: string
 let turnos: TurnoDeAgenda[]
+let sinMarcar: TurnoSinMarcar[]
 let franjas: FranjaDeAgenda[]
 let profesionales: { id: string; nombre: string }[]
 
 // La API simulada responde como la real: la agenda desde el día pedido (o desde hoy), con los datos de cada test.
 function agendaDesde(desde: string | null, dias: 1 | 7): Agenda {
   const inicio = desde ?? HOY
-  return { hoy: HOY, desde: inicio, hasta: sumarDias(inicio, dias - 1), profesionales, franjas, turnos }
+  return { ahora, hoy: HOY, desde: inicio, hasta: sumarDias(inicio, dias - 1), profesionales, franjas, turnos }
 }
 
 beforeEach(() => {
@@ -38,10 +40,26 @@ beforeEach(() => {
     { profesionalId: 'ana', fecha: HOY, desde: '10:00', hasta: '13:00' },
     { profesionalId: 'ana', fecha: HOY, desde: '16:00', hasta: '20:00' },
   ]
+  ahora = `${HOY}T09:00`
   turnos = []
+  sinMarcar = []
+  vi.mocked(obtenerSinMarcar).mockReset()
+    .mockImplementation(async () => ({ estado: 'ok', datos: { total: sinMarcar.length, turnos: sinMarcar } }))
   vi.mocked(obtenerAgenda).mockReset()
     .mockImplementation(async (desde, dias) => ({ estado: 'ok', datos: agendaDesde(desde, dias) }))
 })
+
+afterEach(() => vi.unstubAllGlobals())
+
+// Abre el detalle de un turno o un bloqueo de la agenda.
+async function abrirDetalle(nombre: RegExp) {
+  fireEvent.click(await screen.findByRole('button', { name: nombre }))
+  return within(screen.getByRole('dialog'))
+}
+
+function unoSinMarcar(datos: Partial<TurnoSinMarcar> = {}): TurnoSinMarcar {
+  return { id: 'viejo', inicio: '2026-11-16T17:30', clienteNombre: 'Gastón', profesionalNombre: 'Ana', servicios: ['Corte'], total: 8000, ...datos }
+}
 
 function abrir(usuario: UsuarioPanel, ruta = '/agenda', sesionPerdida = vi.fn()) {
   render(
@@ -57,7 +75,7 @@ function abrir(usuario: UsuarioPanel, ruta = '/agenda', sesionPerdida = vi.fn())
 }
 
 describe('Agenda', () => {
-  it('HU-17 CA1: muestra los turnos de hoy en orden, con cliente, servicios y estado', async () => {
+  it('HU-17 CA1 y HU-59 CA1: muestra los turnos de hoy en orden y a la altura de su hora, con cliente, servicios y estado', async () => {
     turnos = [
       unTurno({ inicio: `${HOY}T11:00`, fin: `${HOY}T11:45`, clienteNombre: 'Lucía', servicios: ['Corte', 'Barba'] }),
       unTurno({ inicio: `${HOY}T10:00`, fin: `${HOY}T10:30`, clienteNombre: 'Martín', estado: 'completado' }),
@@ -71,33 +89,92 @@ describe('Agenda', () => {
     expect(items[0]).toHaveTextContent('10:00 a 10:30')
     expect(items[0]).toHaveTextContent('Martín')
     expect(items[0]).toHaveTextContent('Vino')
+    expect(items[0]).toHaveStyle({ top: '0px' })
     expect(items[1]).toHaveTextContent('11:00 a 11:45')
     expect(items[1]).toHaveTextContent('Lucía')
     expect(items[1]).toHaveTextContent('Corte + Barba')
-    expect(items[1]).toHaveTextContent('Confirmado')
-    expect(screen.getByText('Trabaja de 10:00 a 13:00 y 16:00 a 20:00.')).toBeInTheDocument()
+    expect(items[1]).toHaveStyle({ top: '96px' })
+    expect(screen.getByText('2 turnos hoy. Queda 1 por atender.')).toBeInTheDocument()
   })
 
-  it('HU-39 CA1 y CA2: cada turno dice cómo van sus mensajes; si uno no llegó, queda marcado para llamarlo', async () => {
+  it('HU-59 CA2: si es hoy, una línea marca la hora del local; otro día, no', async () => {
+    ahora = `${HOY}T11:30`
+    abrir(ANA)
+
+    const linea = await screen.findByTestId('linea-de-ahora')
+    expect(linea).toHaveTextContent('11:30')
+    expect(linea).toHaveStyle({ top: '144px' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Día siguiente' }))
+    await screen.findByRole('heading', { name: 'miércoles 18 de noviembre' })
+    await screen.findByText('No trabaja este día.')
+    expect(screen.queryByTestId('linea-de-ahora')).not.toBeInTheDocument()
+  })
+
+  it('HU-59 CA4: los turnos sin marcar de otros días se marcan desde la agenda, y una marca equivocada se corrige', async () => {
+    vi.mocked(marcarAsistencia).mockReset().mockImplementation(async (id) => {
+      sinMarcar = []
+      return { estado: 'ok', datos: { id } }
+    })
+    sinMarcar = [unoSinMarcar()]
+    abrir(ANA)
+
+    expect(await screen.findByRole('heading', { name: 'Sin marcar (1)' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Vino: Gastón, lun 16/11, 17:30' }))
+
+    expect(await screen.findByText('Gastón: vino.')).toBeInTheDocument()
+    expect(marcarAsistencia).toHaveBeenCalledWith('viejo', true)
+    await vi.waitFor(() => expect(screen.queryByRole('heading', { name: 'Sin marcar (1)' })).not.toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Corregir: no vino' }))
+    await vi.waitFor(() => expect(marcarAsistencia).toHaveBeenLastCalledWith('viejo', false))
+  })
+
+  it('HU-59 CA4: si no se pudo marcar, lo dice y el turno sigue en la lista', async () => {
+    vi.mocked(marcarAsistencia).mockReset().mockResolvedValue({ estado: 'error' })
+    sinMarcar = [unoSinMarcar()]
+    abrir(ANA)
+
+    fireEvent.click(await screen.findByRole('button', { name: /^No vino: Gastón/ }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos marcarlo. Probá de nuevo.')
+    expect(screen.getByRole('heading', { name: 'Sin marcar (1)' })).toBeInTheDocument()
+  })
+
+  it('HU-59 CA5: en el celular se ve un profesional por vez', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    profesionales = [{ id: 'ana', nombre: 'Ana' }, { id: 'bruno', nombre: 'Bruno' }]
+    turnos = [unTurno({ profesionalId: 'ana', clienteNombre: 'Lucía' }), unTurno({ profesionalId: 'bruno', clienteNombre: 'Martín' })]
+    abrir(DUENIO)
+
+    expect(await screen.findByText('Lucía')).toBeInTheDocument()
+    expect(screen.queryByText('Martín')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bruno' }))
+
+    expect(screen.getByText('Martín')).toBeInTheDocument()
+    expect(screen.queryByText('Lucía')).not.toBeInTheDocument()
+  })
+
+  it('HU-39 CA1 y CA2: el detalle dice cómo van los mensajes; si uno no llegó, queda marcado para llamarlo', async () => {
     turnos = [
       unTurno({ inicio: `${HOY}T10:00`, fin: `${HOY}T10:30`, clienteNombre: 'Lucía',
         mensajes: [{ tipo: 'confirmacion', estado: 'enviado' }, { tipo: 'recordatorio', estado: 'pendiente' }] }),
-      unTurno({ inicio: `${HOY}T11:00`, fin: `${HOY}T11:30`, clienteNombre: 'Martín',
+      unTurno({ inicio: `${HOY}T11:00`, fin: `${HOY}T11:30`, clienteNombre: 'Martín', clienteTelefono: '+5491100000000',
         mensajes: [{ tipo: 'confirmacion', estado: 'fallido' }] }),
-      unTurno({ inicio: `${HOY}T12:00`, fin: `${HOY}T12:30`, clienteNombre: 'Pedro', tipo: 'manual' }),
     ]
-
     abrir(ANA)
 
-    await screen.findByRole('heading', { name: 'martes 17 de noviembre' })
-    const [lucia, martin, pedro] = screen.getAllByRole('listitem')
-    expect(lucia).toHaveTextContent('Confirmación enviada · Recordatorio pendiente')
-    expect(lucia).not.toHaveTextContent('No le llegó')
-    expect(martin).toHaveTextContent('Confirmación no llegó')
-    expect(martin).toHaveTextContent('No le llegó un mensaje: llamalo.')
-    expect(martin).toHaveClass('agenda__item--fallo')
-    expect(pedro).not.toHaveTextContent('Confirmación')
-    expect(pedro).not.toHaveClass('agenda__item--fallo')
+    const deLucia = await abrirDetalle(/^Lucía/)
+    expect(deLucia.getByText('Confirmación enviada · Recordatorio pendiente')).toBeInTheDocument()
+    expect(deLucia.queryByText(/No le llegó/)).not.toBeInTheDocument()
+    fireEvent.click(deLucia.getByRole('button', { name: 'Cerrar' }))
+
+    expect(screen.getByRole('button', { name: /^Lucía/ })).not.toHaveTextContent('Llamar')
+    expect(screen.getByRole('link', { name: 'Llamar a Martín' })).toHaveAttribute('href', 'tel:+5491100000000')
+    const deMartin = await abrirDetalle(/^Martín.*Llamar/)
+    expect(deMartin.getByText('Confirmación no llegó')).toBeInTheDocument()
+    expect(deMartin.getByText('No le llegó un mensaje: llamalo.')).toBeInTheDocument()
   })
 
   it('HU-17: se pasa al día siguiente y al anterior, y "Hoy" vuelve', async () => {
@@ -128,6 +205,8 @@ describe('Agenda', () => {
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(7)
     expect(within(screen.getByRole('region', { name: 'jueves 19 de noviembre' })).getByText('Lucía')).toBeInTheDocument()
 
+    expect(screen.getByText('1 turno en la semana.')).toBeInTheDocument()
+
     fireEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
     expect(await screen.findByRole('heading', { name: 'Semana del 23 al 29 de noviembre' })).toBeInTheDocument()
     expect(obtenerAgenda).toHaveBeenLastCalledWith('2026-11-23', 7)
@@ -146,7 +225,7 @@ describe('Agenda', () => {
     expect(await screen.findByText('Lucía')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Semana del 16 al 22 de noviembre' })).toBeInTheDocument()
     expect(obtenerAgenda).toHaveBeenLastCalledWith('2026-11-16', 7)
-    expect(screen.getAllByRole('heading', { level: 3 })[0]).toHaveTextContent('lunes 16 de noviembre')
+    expect(screen.getAllByRole('heading', { level: 3 })[0]).toHaveTextContent('16 lun')
   })
 
   it('HU-17 CA4: un día sin turnos dice "Sin turnos"', async () => {
@@ -174,11 +253,9 @@ describe('Agenda', () => {
     abrir(ANA)
 
     const bloqueo = (await screen.findByText('Bloqueado: Médico')).closest('li')
-    expect(bloqueo).toHaveClass('agenda__item--bloqueo')
-    const pausa = screen.getByText('Pausa').closest('li')
-    expect(pausa).toHaveClass('agenda__item--pausa')
-    expect(pausa).toHaveTextContent('13:00 a 16:00')
-    expect(screen.getByText('Lucía').closest('li')).toHaveClass('agenda__item--turno')
+    expect(bloqueo).toHaveClass('elemento--bloqueo')
+    expect(screen.getAllByText('Pausa de 13:00 a 16:00').length).toBeGreaterThan(0)
+    expect(screen.getByText('Lucía').closest('li')).toHaveClass('elemento--por-venir')
   })
 
   it('HU-18 CA1: el admin ve a todos juntos y puede filtrar por uno; el profesional no tiene filtro', async () => {
@@ -229,7 +306,8 @@ describe('Agenda', () => {
     turnos = [unTurno({ id: 'bloqueo-1', tipo: 'bloqueo', inicio: `${HOY}T17:00`, fin: `${HOY}T18:00`, clienteNombre: null })]
     abrir(ANA)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Quitar' }))
+    const detalle = await abrirDetalle(/^Bloqueado/)
+    fireEvent.click(detalle.getByRole('button', { name: 'Quitar el bloqueo' }))
     expect(borrarBloqueo).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Sí, quitar' }))
 
@@ -241,20 +319,22 @@ describe('Agenda', () => {
   it('HU-27: "Bloquear" abre el formulario con el día que se está mirando', async () => {
     abrir(ANA)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Bloquear' }))
+    await screen.findByText('Sin turnos')
+    fireEvent.click(screen.getByRole('button', { name: 'Bloquear' }))
 
     expect(screen.getByRole('form', { name: 'Bloquear' })).toBeInTheDocument()
     expect(screen.getByLabelText('Desde')).toHaveValue(HOY)
   })
 
-  it('HU-28 CA1: "+ Agregar turno" carga un turno manual en esa agenda y ese día, con teléfono opcional', async () => {
+  it('HU-28 CA1: tocar un hueco carga un turno manual en esa agenda y ese día, con teléfono opcional', async () => {
     vi.mocked(crearTurnoManual).mockReset().mockResolvedValue({ estado: 'ok', datos: { id: 'nuevo' } })
     abrir(ANA)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Agregar turno con Ana el martes 17 de noviembre' }))
     const formulario = screen.getByRole('form', { name: 'Nuevo turno con Ana' })
+    expect(within(formulario).getByLabelText('Hora')).toHaveValue('10:00')
     fireEvent.change(within(formulario).getByLabelText('Hora'), { target: { value: '11:30' } })
-    fireEvent.click(within(formulario).getByRole('checkbox', { name: 'Barba' }))
+    fireEvent.click(within(formulario).getByRole('checkbox', { name: /^Barba/ }))
     fireEvent.change(within(formulario).getByLabelText('Nombre del cliente'), { target: { value: 'Pedro' } })
     fireEvent.click(within(formulario).getByRole('button', { name: 'Guardar turno' }))
 
@@ -283,8 +363,8 @@ describe('Agenda', () => {
     turnos = [unTurno({ id: 't1', inicio: `${HOY}T10:00`, fin: `${HOY}T10:30`, clienteNombre: 'Lucía' })]
     abrir(ANA)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Mover' }))
-    const formulario = screen.getByRole('form', { name: 'Mover el turno de Lucía' })
+    const detalle = await abrirDetalle(/^Lucía/)
+    const formulario = detalle.getByRole('form', { name: 'Mover el turno de Lucía' })
     expect(within(formulario).getByLabelText('Hora nueva')).toHaveValue('10:00')
     fireEvent.change(within(formulario).getByLabelText('Hora nueva'), { target: { value: '12:00' } })
     fireEvent.click(within(formulario).getByRole('button', { name: 'Mover' }))
@@ -298,7 +378,8 @@ describe('Agenda', () => {
     turnos = [unTurno({ id: 't1', inicio: `${HOY}T10:00`, fin: `${HOY}T10:30` })]
     abrir(ANA)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
+    const detalle = await abrirDetalle(/^Lucía/)
+    fireEvent.click(detalle.getByRole('button', { name: 'Cancelar el turno' }))
     expect(cancelarTurnoDelPanel).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Sí, cancelar' }))
 
@@ -310,38 +391,79 @@ describe('Agenda', () => {
     turnos = [unTurno({ estado: 'completado' })]
     abrir(ANA)
 
-    await screen.findByText('Vino')
-    expect(screen.queryByRole('button', { name: 'Mover' })).not.toBeInTheDocument()
+    const detalle = await abrirDetalle(/^Lucía/)
+    expect(detalle.queryByRole('button', { name: 'Mover' })).not.toBeInTheDocument()
+    expect(detalle.queryByRole('button', { name: 'Cancelar el turno' })).not.toBeInTheDocument()
   })
 
-  it('HU-28: el admin carga el turno en la agenda del profesional que tocó', async () => {
+  it('HU-28: el admin carga el turno en la agenda del profesional que tocó, y puede cambiarlo', async () => {
     vi.mocked(crearTurnoManual).mockReset().mockResolvedValue({ estado: 'ok', datos: { id: 'nuevo' } })
     profesionales = [{ id: 'ana', nombre: 'Ana' }, { id: 'bruno', nombre: 'Bruno' }]
     abrir(DUENIO)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Agregar turno con Bruno el martes 17 de noviembre' }))
+    expect(screen.getByRole('form', { name: 'Nuevo turno con Bruno' })).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Nombre del cliente'), { target: { value: 'Pedro' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar turno' }))
+    await vi.waitFor(() => expect(crearTurnoManual).toHaveBeenLastCalledWith(expect.objectContaining({ profesional: 'bruno' })))
 
-    await vi.waitFor(() => expect(crearTurnoManual).toHaveBeenCalledWith(expect.objectContaining({ profesional: 'bruno' })))
+    await screen.findByText('Turno guardado.')
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar turno' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Con quién' })).getByRole('button', { name: 'Bruno' }))
+    fireEvent.change(screen.getByLabelText('Día'), { target: { value: '2026-11-18' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar turno' }))
+    await vi.waitFor(() => expect(crearTurnoManual).toHaveBeenLastCalledWith(
+      expect.objectContaining({ profesional: 'bruno', fecha: '2026-11-18' })))
   })
 
-  it('HU-30 CA1: un turno que ya empezó ofrece "Vino" y "No vino", y marcarlo recarga la agenda', async () => {
+  it('"Agregar turno" propone el próximo cuarto de hora', async () => {
+    ahora = `${HOY}T11:20`
+    abrir(ANA)
+    await screen.findByText('Sin turnos')
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar turno' }))
+    expect(screen.getByLabelText('Hora')).toHaveValue('11:30')
+  })
+
+  it('"Agregar turno" en la pausa propone la hora en que vuelve a trabajar', async () => {
+    ahora = `${HOY}T13:20`
+    abrir(ANA)
+    await screen.findByText('Sin turnos')
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar turno' }))
+    expect(screen.getByLabelText('Hora')).toHaveValue('16:00')
+  })
+
+  it('HU-30 CA1: el turno de ahora ofrece "Vino" y "No vino" al costado, y marcarlo recarga la agenda', async () => {
     vi.mocked(marcarAsistencia).mockReset().mockResolvedValue({ estado: 'ok', datos: { id: 't1' } })
+    ahora = `${HOY}T10:15`
     turnos = [unTurno({ id: 't1', inicio: `${HOY}T10:00`, fin: `${HOY}T10:30`, yaEmpezo: true })]
     abrir(ANA)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Vino' }))
+    fireEvent.click(within(await screen.findByRole('region', { name: 'Ahora: Lucía' })).getByRole('button', { name: 'Vino' }))
 
-    expect(await screen.findByText('Marcado: vino.')).toBeInTheDocument()
+    expect(await screen.findByText('Lucía: vino.')).toBeInTheDocument()
     expect(marcarAsistencia).toHaveBeenCalledWith('t1', true)
+    await vi.waitFor(() => expect(obtenerAgenda).toHaveBeenCalledTimes(2))
+  })
+
+  it('HU-30 CA1: también se marca desde el detalle; si falla, lo dice ahí', async () => {
+    vi.mocked(marcarAsistencia).mockReset().mockResolvedValue({ estado: 'error', mensaje: 'Ese turno ya se canceló.' })
+    ahora = `${HOY}T12:00`
+    turnos = [unTurno({ id: 't1', inicio: `${HOY}T10:00`, fin: `${HOY}T10:30`, yaEmpezo: true })]
+    abrir(ANA)
+
+    const detalle = await abrirDetalle(/^Lucía.*Sin marcar/)
+    fireEvent.click(detalle.getByRole('button', { name: 'No vino' }))
+
+    expect(await detalle.findByRole('alert')).toHaveTextContent('Ese turno ya se canceló.')
+    expect(marcarAsistencia).toHaveBeenCalledWith('t1', false)
   })
 
   it('HU-30 CA2: un turno que todavía no empezó no ofrece marcarlo', async () => {
     turnos = [unTurno({ inicio: `${HOY}T18:00`, fin: `${HOY}T18:30`, yaEmpezo: false })]
     abrir(ANA)
 
-    await screen.findByRole('button', { name: 'Mover' })
+    const detalle = await abrirDetalle(/^Lucía/)
+    expect(detalle.getByRole('button', { name: 'Mover' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Vino' })).not.toBeInTheDocument()
   })
 
@@ -353,10 +475,13 @@ describe('Agenda', () => {
     ]
     abrir(ANA, '/agenda?vista=semana&dia=2026-11-17')
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Corregir: no vino' }))
+    const deAyer = await abrirDetalle(/No vino/)
+    expect(deAyer.queryByRole('button', { name: /Corregir/ })).not.toBeInTheDocument()
+    fireEvent.click(deAyer.getByRole('button', { name: 'Cerrar' }))
 
+    const deHoy = await abrirDetalle(/^Lucía.*· Vino/)
+    fireEvent.click(deHoy.getByRole('button', { name: 'Corregir: no vino' }))
     await vi.waitFor(() => expect(marcarAsistencia).toHaveBeenCalledWith('hoy', false))
-    expect(screen.queryByRole('button', { name: 'Corregir: vino' })).not.toBeInTheDocument()
   })
 })
 

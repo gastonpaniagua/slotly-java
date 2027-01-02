@@ -1,4 +1,5 @@
 import { fechaLarga } from '../fechas'
+import { IconoAvisos } from './IconosDelPanel'
 import { textoDelAviso, type Avisos } from './avisos'
 
 // El botón con el contador va en el encabezado del panel; la lista se abre debajo (HU-37).
@@ -6,9 +7,10 @@ import { textoDelAviso, type Avisos } from './avisos'
 export function BotonAvisos({ avisos }: { avisos: Avisos }) {
   const sinLeer = avisos.bandeja?.sinLeer ?? 0
   return (
-    <button type="button" className="btn btn-secondary avisos__boton" onClick={avisos.alternar}
+    <button type="button" className="avisos__boton" onClick={avisos.alternar}
       aria-expanded={avisos.abierto} aria-controls="lista-avisos"
       aria-label={sinLeer > 0 ? `Avisos, ${sinLeer} sin leer` : 'Avisos'}>
+      <IconoAvisos />
       Avisos
       {sinLeer > 0 && <span className="avisos__contador" aria-hidden="true">{sinLeer}</span>}
     </button>

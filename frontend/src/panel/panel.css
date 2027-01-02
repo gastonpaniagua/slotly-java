@@ -35,45 +35,265 @@
   align-self: center;
 }
 
+/* El marco: en celular, el nombre arriba y la barra de secciones abajo; en compu, todo en un menú a la izquierda.
+   Los colores los pone PanelConSesion (coloresDelPanel.ts). */
 .panel {
   min-height: 100vh;
+  /* El alto de la barra de abajo: el contenido deja ese lugar libre. */
+  --barra-alto: 68px;
   background: var(--color-bg);
+  color: var(--color-text);
+  color-scheme: light;
+  /* Los casilleros y las opciones, del color del panel. */
+  accent-color: var(--accent-ink);
+}
+
+.panel--oscuro {
+  color-scheme: dark;
 }
 
 .panel__encabezado {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3) var(--gutter);
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
+  min-height: 64px;
+  padding: var(--space-2) var(--gutter);
+  background: var(--menu-fondo);
+  color: #ffffff;
+}
+
+.panel__logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--menu-activo);
+  color: var(--menu-activo-texto);
+  font-weight: var(--fw-semibold);
+  object-fit: cover;
 }
 
 .panel__local {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: var(--fw-semibold);
 }
 
-.panel__usuario {
+.panel__menu {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  gap: var(--space-1);
+  height: var(--barra-alto);
+  padding: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+/* Cada entrada del menú: links y botones se ven igual. */
+.panel__entrada {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
 }
 
-.panel__email {
+.panel__entrada svg {
+  flex: none;
+}
+
+.panel__entrada span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--fs-small);
-  color: var(--color-text-soft);
+}
+
+.panel__entrada:hover {
+  background: var(--color-surface-muted);
+}
+
+.panel__entrada.active {
+  background: var(--accent-tint);
+  font-weight: var(--fw-semibold);
+}
+
+.panel__menu .panel__entrada:focus-visible {
+  outline-offset: -2px;
+}
+
+.panel__principales {
+  display: contents;
+}
+
+@media (max-width: 959px) {
+  .panel__contenido {
+    padding-bottom: calc(var(--barra-alto) + var(--space-6));
+  }
+
+  /* En la barra, el ícono arriba y el nombre abajo. */
+  .panel__principales > .panel__entrada {
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 0;
+    color: var(--color-text-soft);
+    font-size: var(--fs-badge);
+    line-height: var(--lh-badge);
+  }
+
+  .panel__principales > .panel__entrada.active {
+    color: var(--color-text);
+  }
+
+  /* "Más": el resto de las secciones y la cuenta, arriba de la barra. */
+  .panel__mas {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    display: none;
+    max-height: calc(100vh - var(--barra-alto) - 64px);
+    padding: var(--space-3) var(--gutter);
+    overflow-y: auto;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    background: var(--color-surface);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, .2);
+  }
+
+  .panel__mas--abierto {
+    display: block;
+  }
+
+  .panel__velo {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    background: rgba(0, 0, 0, .5);
+  }
+
+  .panel__grupo + .panel__grupo {
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-divider);
+  }
+
+  .panel__grupo-titulo {
+    display: none;
+  }
+}
+
+@media (min-width: 960px) {
+  .panel:not(.panel--sin-menu) {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .panel__lateral {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow-y: auto;
+    background: var(--menu-fondo);
+    /* El foco, sobre el fondo oscuro del menú. */
+    --focus-ring: #ffffff;
+  }
+
+  .panel__encabezado {
+    flex-wrap: wrap;
+    padding: var(--space-5) var(--space-5) var(--space-3);
+  }
+
+  .panel__menu {
+    position: static;
+    flex: 1;
+    flex-direction: column;
+    height: auto;
+    padding: var(--space-2) var(--space-4) var(--space-4);
+    border-top: 0;
+    background: none;
+  }
+
+  .panel__entrada {
+    flex: none;
+    min-height: var(--tap-min);
+    color: var(--menu-texto);
+  }
+
+  .panel__entrada:hover {
+    background: var(--menu-realce);
+    color: #ffffff;
+  }
+
+  .panel__entrada.active {
+    background: var(--menu-activo);
+    color: var(--menu-activo-texto);
+  }
+
+  .panel__mas {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .panel__grupo {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  /* La cuenta, al pie del menú. */
+  .panel__grupo--cuenta {
+    margin-top: auto;
+    padding-top: var(--space-5);
+  }
+
+  .panel__grupo-titulo {
+    padding: var(--space-4) var(--space-3) var(--space-1);
+    color: var(--menu-texto);
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+  }
+
+  .panel__boton-mas,
+  .panel__velo {
+    display: none;
+  }
 }
 
 .panel__contenido {
-  max-width: 1100px;
+  width: 100%;
+  max-width: 1164px;
   margin: 0 auto;
-  padding: var(--space-6) var(--gutter);
+  padding-top: var(--space-6);
+  padding-right: var(--gutter);
+  padding-left: var(--gutter);
+}
+
+@media (min-width: 960px) {
+  .panel__contenido {
+    padding: var(--space-8);
+  }
 }
 
 .panel__titulo {
@@ -104,234 +324,6 @@
   padding: var(--space-10) var(--gutter);
   text-align: center;
   color: var(--color-text-muted);
-}
-
-/* Agenda (HU-17 y HU-18) */
-
-.agenda__barra {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.agenda__vistas {
-  display: inline-flex;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.agenda__vista {
-  min-height: var(--control-h);
-  padding: 0 var(--space-4);
-  border: 0;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.agenda__vista[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--accent-contrast);
-}
-
-.agenda__vista:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
-}
-
-.agenda__navegacion {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-5) 0;
-}
-
-.agenda__flecha {
-  padding: 0 var(--space-3);
-  font-size: var(--fs-h2);
-}
-
-.agenda__periodo {
-  flex: 1 1 200px;
-  font-size: var(--fs-h2);
-  line-height: var(--lh-h2);
-  font-weight: var(--fw-semibold);
-  text-align: center;
-}
-
-.agenda__filtro {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--fs-small);
-}
-
-.agenda__filtro select {
-  min-height: var(--control-h);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-}
-
-.agenda__dias {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-
-.agenda__fecha {
-  margin-bottom: var(--space-3);
-  font-size: var(--fs-body-lg);
-  font-weight: var(--fw-semibold);
-}
-
-/* "martes 17 de noviembre" → "Martes 17 de noviembre" (capitalize pondría mayúscula en cada palabra). */
-.agenda__fecha::first-letter {
-  text-transform: uppercase;
-}
-
-.agenda__profesional + .agenda__profesional {
-  margin-top: var(--space-5);
-}
-
-.agenda__nombre {
-  font-weight: var(--fw-semibold);
-}
-
-.agenda__horario {
-  margin-bottom: var(--space-2);
-  font-size: var(--fs-caption);
-  line-height: var(--lh-caption);
-  color: var(--color-text-muted);
-}
-
-.agenda__vacio {
-  padding: var(--space-4);
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-md);
-  color: var(--color-text-soft);
-  text-align: center;
-}
-
-.agenda__lista {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.agenda__item {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-
-.agenda__item--turno {
-  border-left: 4px solid var(--accent);
-}
-
-/* Los bloqueos con rayas y las pausas punteadas: se distinguen de un turno sin depender solo del color. */
-.agenda__item--bloqueo {
-  background: repeating-linear-gradient(135deg, var(--color-surface-muted) 0 8px, var(--color-surface) 8px 16px);
-  color: var(--color-text-soft);
-}
-
-.agenda__item--pausa {
-  border-style: dashed;
-  background: transparent;
-  color: var(--color-text-muted);
-}
-
-.agenda__horas {
-  flex: 0 0 auto;
-  min-width: 110px;
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--fw-medium);
-}
-
-.agenda__detalle {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.agenda__titulo-item {
-  font-weight: var(--fw-medium);
-}
-
-.agenda__servicios,
-.agenda__telefono {
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
-  color: var(--color-text-soft);
-}
-
-.agenda__estado {
-  flex: 0 0 auto;
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--color-surface-muted);
-  font-size: var(--fs-badge);
-  line-height: var(--lh-badge);
-  font-weight: var(--fw-medium);
-}
-
-.agenda__estado--ausente {
-  color: var(--color-danger);
-}
-
-@media (max-width: 480px) {
-  .agenda__item {
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
-  }
-
-  .agenda__horas {
-    min-width: 0;
-  }
-}
-
-/* Menú del admin (Etapa 7) */
-.panel__menu {
-  display: flex;
-  gap: var(--space-1);
-  overflow-x: auto;
-  padding: 0 var(--gutter);
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.panel__seccion {
-  flex: 0 0 auto;
-  padding: var(--space-3) var(--space-3);
-  border-bottom: 2px solid transparent;
-  color: var(--color-text-soft);
-  font-weight: var(--fw-medium);
-  text-decoration: none;
-}
-
-.panel__seccion:hover {
-  color: var(--color-text);
-}
-
-.panel__seccion.active {
-  border-bottom-color: var(--accent);
-  color: var(--color-text);
 }
 
 /* Servicios (HU-24) */
@@ -506,17 +498,6 @@
   font: inherit;
 }
 
-.agenda__accion {
-  margin-left: auto;
-  font-size: var(--fs-small);
-}
-
-/* Turno manual, mover y cancelar (HU-28 y HU-29) */
-.agenda__agregar {
-  margin-top: var(--space-2);
-  font-size: var(--fs-small);
-}
-
 /* Clientes (HU-31 y HU-34) */
 .clientes__buscar {
   display: flex;
@@ -607,19 +588,37 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Avisos del profesional (HU-37) */
+/* Avisos del profesional (HU-37): el botón va sobre el fondo oscuro del menú. */
 .avisos__boton {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--menu-realce);
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.avisos__boton:focus-visible {
+  --focus-ring: #ffffff;
+}
+
+@media (min-width: 960px) {
+  .avisos__boton {
+    flex: 1 1 100%;
+  }
 }
 
 .avisos__contador {
   min-width: 22px;
   padding: 0 var(--space-1);
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--menu-activo);
+  color: var(--menu-activo-texto);
   font-size: var(--fs-small);
   line-height: 22px;
   text-align: center;
@@ -627,9 +626,7 @@
 }
 
 .avisos {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: var(--space-4) var(--gutter) 0;
+  margin-bottom: var(--space-6);
 }
 
 .avisos__lista {
@@ -664,23 +661,7 @@
   color: var(--color-text-soft);
 }
 
-/* Estado de los mensajes al cliente (HU-39) */
-.agenda__mensajes {
-  font-size: var(--fs-small);
-  color: var(--color-text-soft);
-}
-
-.agenda__fallo {
-  font-size: var(--fs-small);
-  font-weight: var(--fw-semibold);
-  color: var(--color-danger);
-}
-
-.agenda__item--fallo {
-  border-left: 3px solid var(--color-danger);
-}
-
-/* Fondo de portada, con la portada real en chico como vista previa. */
+/* Fondo de portada */
 .local__fondo {
   display: flex;
   flex-direction: column;
@@ -723,27 +704,6 @@
   align-self: flex-start;
 }
 
-.local__vista {
-  max-width: 100%;
-  margin: 0 auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-}
-
-/* En celular se ve como en un celular; en pantallas grandes, como en una computadora a la mitad. */
-.local__vista-home {
-  width: 390px;
-  min-height: 0;
-  background: var(--color-bg);
-  zoom: .75;
-}
-
-@media (min-width: 768px) {
-  .local__vista-home {
-    width: 1280px;
-    /* El lugar de la barra de arriba, que la foto también ocupa. */
-    padding-top: 80px;
-    zoom: .5;
-  }
+.local__intro {
+  margin-bottom: var(--space-4);
 }

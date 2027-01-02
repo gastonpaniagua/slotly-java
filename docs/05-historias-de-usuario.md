@@ -70,6 +70,10 @@ Contrato del trabajo de la v1. Sale de los docs 01 a 04 y de las decisiones del 
 | HU-53 | Cambiarle la contraseña a un profesional          | admin               | Debería   | S      | —     | Hecha     |
 | HU-54 | Recuperar mi contraseña por mail                  | profesional y admin | Debería   | M      | —     | Hecha     |
 | HU-55 | Cambiar el mail de ingreso                        | profesional y admin | Debería   | S      | —     | Hecha     |
+| HU-56 | Elegir los colores de mi web y mi panel           | admin               | Debería   | M      | 13    | Pendiente |
+| HU-57 | Elegir el color la primera vez que entro          | admin               | Debería   | S      | 13    | Pendiente |
+| HU-58 | Usar el panel en modo oscuro                      | profesional y admin | Podría    | M      | 13    | Pendiente |
+| HU-59 | Ver el día de un vistazo                          | profesional y admin | Debería   | L      | 13    | Pendiente |
 
 La Etapa 9 (calidad, observabilidad y cierre) no agrega historias nuevas: cubre HU-03 CA6 y refuerza la cobertura de las anteriores (e2e, carga, logs, deploy).
 
@@ -78,6 +82,8 @@ La Etapa 10 (Lookbook) es la primera de la v1.1: suma HU-40 a HU-47 (pedido del 
 La Etapa 11 (rediseño de la home) se descartó el 2026-12-21 y no dejó historias. La Etapa 12 (Dashboard Pro) suma HU-48 a HU-51 (pedido del 2026-12-23).
 
 HU-52 a HU-55 no son de ninguna etapa: salieron de la auditoría de seguridad del 2026-12-25.
+
+La Etapa 13 (rediseño del panel) suma HU-56 a HU-59 (pedido del 2027-01-02).
 
 ---
 
@@ -777,6 +783,51 @@ Prioridad: Debería · Tamaño: S · Etapa: — · Estado: Hecha
 - **CA7.** En la demo no está disponible.
 
 Cubierta el 2026-12-31 con tests automáticos: `CuentaTest`, `ProfesionalesAdminTest`, `DemoPublicadaTest` (CA7), `PaginaCuenta.test.tsx` y `PaginaProfesionales.test.tsx`.
+
+---
+
+## Etapa 13 · Rediseño del panel (v1.1)
+
+Pedido del 2027-01-02. Cambia el diseño de todo el panel y deja elegir sus colores (D16).
+
+### HU-56 · Elegir los colores de mi web y mi panel
+
+Como **admin** quiero elegir el color de mi web y de mi panel para que los dos tengan la imagen de mi local.
+Prioridad: Debería · Tamaño: M · Etapa: 13 · Estado: Pendiente
+
+- **CA1.** Cuando elijo el color del local, cambian la web y el panel.
+- **CA2.** Cuando elijo otro color para el panel, la web no cambia. Puedo volver a "el mismo del local".
+- **CA3.** Antes de guardar, veo cómo quedan la web y el panel.
+- **CA4.** Si el texto de los botones va a costar leerse, me avisa.
+- **CA5.** El logo y la portada se editan en Apariencia y ya no en Local.
+
+### HU-57 · Elegir el color la primera vez que entro
+
+Como **admin** quiero elegir el color de mi local la primera vez que entro para empezar con la web y el panel a mi gusto.
+Prioridad: Debería · Tamaño: S · Etapa: 13 · Estado: Pendiente
+
+- **CA1.** Si mi local no tiene color, al entrar lo elijo antes de ver la agenda.
+- **CA2.** Si ya tiene color, o si soy profesional, esa pantalla no aparece.
+
+### HU-58 · Usar el panel en modo oscuro
+
+Como **profesional o admin** quiero usar el panel en modo oscuro para que no me canse la vista.
+Prioridad: Podría · Tamaño: M · Etapa: 13 · Estado: Pendiente
+
+- **CA1.** El admin elige el modo del local: claro, oscuro o automático.
+- **CA2.** El botón del menú lo cambia solo en mi dispositivo, y se mantiene al volver a entrar.
+- **CA3.** La web pública y sus vistas previas siguen claras.
+
+### HU-59 · Ver el día de un vistazo
+
+Como **profesional o admin** quiero ver el día en una grilla por hora para saber enseguida qué hay y qué está libre.
+Prioridad: Debería · Tamaño: L · Etapa: 13 · Estado: Pendiente
+
+- **CA1.** Veo el día en una grilla por hora, con una columna por profesional.
+- **CA2.** Si es hoy, una línea marca la hora actual del local.
+- **CA3.** Agrego, muevo y bloqueo turnos sin salir de la agenda.
+- **CA4.** Veo y marco los turnos sin marcar, con cualquier plan. Un profesional ve solo los suyos.
+- **CA5.** En el celular veo un profesional por vez.
 
 ---
 

@@ -20,6 +20,8 @@ export function unLocal(datos: Partial<LocalPublico> = {}): LocalPublico {
     logoUrl: null,
     colorAcento: null,
     fondoFotoUrl: null,
+    colorPanel: null,
+    modoPanel: 'claro',
     whatsapp: null,
     instagram: null,
     tiktok: null,

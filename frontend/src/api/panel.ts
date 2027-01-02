@@ -1,4 +1,4 @@
-import type { Agenda, CuentaPanel, RecuperacionPanel, UsuarioPanel } from './tipos'
+import type { Agenda, CuentaPanel, RecuperacionPanel, SinMarcar, UsuarioPanel } from './tipos'
 
 // Pedidos del panel. La sesión viaja sola en la cookie httpOnly SLOTLY_SESION (el front no la ve ni la toca).
 // Lo que sí hace el front es el CSRF (D1): la API deja el token en la cookie XSRF-TOKEN y cada POST lo devuelve
@@ -98,6 +98,12 @@ export function obtenerAgenda(desde: string | null, dias: 1 | 7): Promise<Result
     parametros.set('desde', desde)
   }
   return pedirDelPanel<Agenda>(`/api/panel/agenda?${parametros}`)
+}
+
+// HU-59 CA4: los turnos terminados sin marcar, de cualquier fecha. El admin recibe los de todo el local; un profesional,
+// los suyos.
+export function obtenerSinMarcar(): Promise<ResultadoPanel<SinMarcar>> {
+  return pedirDelPanel<SinMarcar>('/api/panel/sin-marcar')
 }
 
 // Lo que puede pasar al guardar algo desde el panel: lo guardado, errores por campo (400 VALIDACION, para mostrar
